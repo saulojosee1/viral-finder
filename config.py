@@ -4,10 +4,11 @@ from datetime import datetime, timedelta, timezone
 # ── API ───────────────────────────────────────────────────────────────────────
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
 
-# ── Critérios de qualidade (garimpagem ampliada) ──────────────────────────────
+# ── Critérios de qualidade (foco em vídeos frescos de canais novos fora do PT) ─
 CHANNEL_MAX_AGE_DAYS       = 180     # canais criados há no máximo 6 meses
-VIDEO_MIN_VIEWS            = 30_000  # mínimo de 30k views por vídeo
-VIDEO_MIN_VIEWS_PER_DAY    = 1_500   # velocidade média mínima desde a publicação
+VIDEO_MAX_AGE_DAYS         = 14      # vídeos postados há no máximo 2 semanas
+VIDEO_MIN_VIEWS            = 15_000  # mínimo de 15k views
+VIDEO_MIN_VIEWS_PER_DAY    = 800     # velocidade média mínima desde a publicação
 VIDEO_MIN_DURATION_SECONDS = 480     # 8 minutos ou mais (médios + longos)
 
 # ── Exclusões (GTA 6 + formatos com rosto/podcast/react/gameplay) ─────────────
@@ -22,42 +23,38 @@ EXCLUDED_TERMS = [
     "entrevista", "interview", "#shorts",
 ]
 
-# ── Idiomas de busca ──────────────────────────────────────────────────────────
+# ── Idiomas de busca (apenas fora do PT para remodelar pro PT-BR) ─────────────
 LANGUAGES = [
-    ("pt", "BR", "Português 🇧🇷"),
     ("en", "US", "English 🇺🇸"),
     ("es", "ES", "Español 🇪🇸"),
 ]
 
 # ── Termos de busca por idioma (Saúde, Emagrecimento, Hipertrofia, Tendões) ───
-# Cota: 7 termos × 3 idiomas × 2 faixas (medium + long) × 100 = 4.200 units/run
-# Limite diário gratuito: 10.000 units → margem segura para até 2 runs/dia
+# Cota: 10 termos × 2 idiomas × 2 faixas (medium + long) × 100 = 4.000 units/run
+# Limite diário gratuito: 10.000 units → margem segura para rodar todo dia
 SEARCH_TERMS = {
-    "pt": [
-        "queima gordura barriga",
-        "metodos emagrecer perder peso",
-        "remedios emagrecer ozempic mounjaro",
-        "hipertrofia massa muscular",
-        "tendoes articulacoes fortalecimento",
-        "saude inflamacao metabolismo",
-        "jejum intermitente emagrecimento",
-    ],
     "en": [
         "burn belly fat science",
-        "weight loss method metabolism",
-        "weight loss medication ozempic glp1",
+        "lose weight fast method",
+        "ozempic mounjaro weight loss",
+        "glp1 natural weight loss",
         "muscle hypertrophy science",
-        "tendon strength joint recovery",
-        "health longevity inflammation",
+        "build muscle fast workout",
+        "tendon strength joint pain",
+        "fix knee shoulder tendon",
+        "reduce cortisol inflammation",
         "fat loss explained animation",
     ],
     "es": [
         "quemar grasa abdominal barriga",
-        "metodos bajar de peso adelgazar",
-        "medicamentos adelgazar ozempic",
+        "como bajar de peso metodo",
+        "ozempic mounjaro bajar peso",
+        "remedios naturales adelgazar",
         "hipertrofia ganar masa muscular",
-        "tendones articulaciones dolor",
-        "salud inflamacion metabolismo",
+        "aumentar musculo ciencia",
+        "fortalecer tendones articulaciones",
+        "dolor rodilla hombro tendinitis",
+        "bajar cortisol inflamacion",
         "ayuno intermitente perder grasa",
     ],
 }
@@ -70,7 +67,8 @@ MAX_RESULTS_PER_TERM = 50
 # ── Datas ─────────────────────────────────────────────────────────────────────
 NOW = datetime.now(timezone.utc)
 CHANNEL_MIN_CREATED    = NOW - timedelta(days=CHANNEL_MAX_AGE_DAYS)
-SEARCH_PUBLISHED_AFTER = (NOW - timedelta(days=CHANNEL_MAX_AGE_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+VIDEO_MIN_PUBLISHED    = NOW - timedelta(days=VIDEO_MAX_AGE_DAYS)
+SEARCH_PUBLISHED_AFTER = VIDEO_MIN_PUBLISHED.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 # ── Saída ─────────────────────────────────────────────────────────────────────
 REPORTS_DIR = "reports"

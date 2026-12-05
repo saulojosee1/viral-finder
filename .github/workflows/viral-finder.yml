@@ -1,9 +1,8 @@
-name: 🔥 Viral Finder — Roda 2x por semana
+name: 💪 Viral Finder Saúde — Roda diariamente
 
 on:
   schedule:
-    - cron: "0 11 * * 2"   # Terça 08h BRT
-    - cron: "0 11 * * 5"   # Sexta  08h BRT
+    - cron: "0 11 * * *"   # Todo dia às 08h BRT (11h UTC)
   workflow_dispatch:        # Roda manual com 1 clique
 
 permissions:

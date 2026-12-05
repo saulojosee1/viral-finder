@@ -1,5 +1,5 @@
 """
-main.py — Viral Finder (Foco: Canais Dark Narrados ≥ 8 min · PT + EN + ES)
+main.py — Viral Finder (Saúde & Performance · Vídeo ≤ 14d · Canal ≤ 180d · EN + ES)
 """
 import logging
 import sys
@@ -23,15 +23,16 @@ logger = logging.getLogger(__name__)
 
 
 def collect_dark_videos(youtube) -> list[dict]:
-    logger.info("=" * 60)
-    logger.info("💪 Viral Finder Saúde — Emagrecimento, Hipertrofia, Tendões & Longevidade")
+    logger.info("=" * 65)
+    logger.info("💪 Viral Finder Saúde — Radar de Oportunidades EN + ES p/ PT-BR")
     logger.info(
         f"📋 Critérios: canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
+        f"vídeo ≤ {config.VIDEO_MAX_AGE_DAYS}d | "
         f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "
         f"views ≥ {config.VIDEO_MIN_VIEWS:,} | "
         f"velocidade ≥ {config.VIDEO_MIN_VIEWS_PER_DAY:,}/dia"
     )
-    logger.info("=" * 60)
+    logger.info("=" * 65)
 
     all_raw = []
     for lang, region, lang_label in config.LANGUAGES:
@@ -54,7 +55,6 @@ def collect_dark_videos(youtube) -> list[dict]:
                 lang_count += len(raw)
         logger.info(f"   → {lang_count} resultados brutos coletados")
 
-    # Deduplica mantendo a primeira ocorrência
     seen: dict[str, dict] = {}
     for v in all_raw:
         if v["videoId"] not in seen:
@@ -80,11 +80,11 @@ def collect_dark_videos(youtube) -> list[dict]:
             video_stats,
             channel_details,
             search_term=v.get("_searchTerm", ""),
-            lang=v.get("language", "pt"),
+            lang=v.get("language", "en"),
         )
         qualified.extend(result)
 
-    logger.info(f"\n✅ {len(qualified)} vídeos dark qualificados!")
+    logger.info(f"\n✅ {len(qualified)} vídeos qualificados!")
     return qualified
 
 
@@ -101,7 +101,6 @@ def run():
         youtube = get_youtube_client()
         videos = collect_dark_videos(youtube)
     except YouTubeAPIError as err:
-        # Interrompe sem sobrescrever relatórios anteriores com zeros
         logger.error(f"🛑 Execução abortada para proteger relatório atual: {err}")
         sys.exit(1)
 

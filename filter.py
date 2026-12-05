@@ -1,6 +1,6 @@
 """
-filter.py — Critérios para canais dark (≥ 8 min, ≤ 180 dias, ≥ 30k views, ≥ 1.5k/dia)
-            + filtro anti-podcast/vlog/react/gameplay + limpeza de idioma
+filter.py — Critérios: canal ≤ 180d, vídeo ≤ 14d, ≥ 8 min, ≥ 15k views, ≥ 800/dia,
+            só EN + ES, anti-podcast/vlog/react/gameplay + cálculo de Outlier Ratio
 """
 import re
 import logging
@@ -18,24 +18,27 @@ YOUTUBE_CATEGORIES = {
     "28": "Ciência & Tecnologia",
 }
 
-LANG_LABEL = {"pt": "Português 🇧🇷", "en": "English 🇺🇸", "es": "Español 🇪🇸"}
+LANG_LABEL = {"en": "English 🇺🇸", "es": "Español 🇪🇸"}
 
 LANG_MAP = {
-    "pt": "pt", "pt-br": "pt", "pt-pt": "pt",
     "en": "en", "en-us": "en", "en-gb": "en", "en-au": "en", "en-ca": "en",
     "es": "es", "es-419": "es", "es-mx": "es", "es-ar": "es", "es-co": "es", "es-es": "es",
 }
 
-# Rejeita títulos que claramente pertencem a outros idiomas (ex: indonésio, vietnamita, scripts não-latinos)
+# Rejeita títulos que claramente pertencem a outros idiomas (scripts não-latinos, vietnamita, indonésio, português)
 NON_TARGET_TEXT_RE = re.compile(
     r"[\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF"
     r"\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]"
 )
-INDONESIAN_HINT_RE = re.compile(r"\b(yang|untuk|dari|dengan|adalah|cara membuat|begini|rahasia)\b", re.I)
+OTHER_LANG_HINT_RE = re.compile(
+    r"\b(yang|untuk|dari|dengan|adalah|cara membuat|begini|rahasia|"
+    r"não|você|voce|emagrecer|barriga|saúde|tendões|hipertrofia|remédio|remedio)\b",
+    re.I,
+)
 
 
 def detect_lang(stat: dict, search_lang: str) -> str | None:
-    """Retorna 'pt', 'en', 'es' ou None se o vídeo claramente for de outro idioma."""
+    """Retorna 'en' ou 'es', ou None se o vídeo for de outro idioma (inclui PT)."""
     for field in ("defaultAudioLanguage", "defaultLanguage"):
         raw = stat.get(field, "").lower().strip()
         if not raw:
@@ -45,13 +48,12 @@ def detect_lang(stat: dict, search_lang: str) -> str | None:
         prefix = raw.split("-")[0]
         if prefix in LANG_MAP:
             return LANG_MAP[prefix]
-        # A API informou explicitamente outro idioma (ex: id, vi, hi, ru, fr)
         return None
 
     title = stat.get("title", "")
-    if NON_TARGET_TEXT_RE.search(title) or INDONESIAN_HINT_RE.search(title):
+    if NON_TARGET_TEXT_RE.search(title) or OTHER_LANG_HINT_RE.search(title):
         return None
-    return search_lang
+    return search_lang if search_lang in LANG_LABEL else None
 
 
 def parse_duration_seconds(iso: str) -> int:
@@ -81,15 +83,32 @@ def video_age_days(published_at: str) -> int:
         pub = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
         return max((config.NOW - pub).days, 1)
     except Exception:
-        return 1
+        return 999
+
+
+def is_video_recent(published_at: str) -> bool:
+    if not published_at:
+        return False
+    try:
+        pub = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
+        return pub >= config.VIDEO_MIN_PUBLISHED
+    except ValueError:
+        return False
 
 
 def calc_views_per_day(views: int, published_at: str) -> float:
     return views / video_age_days(published_at)
 
 
+def calc_outlier_ratio(views: int, subscribers: int) -> float | None:
+    """Views divididas pelos inscritos do canal. Retorna None se inscritos ocultos/0."""
+    if subscribers <= 0:
+        return None
+    return round(views / subscribers, 2)
+
+
 def classify_dark_niche(stat: dict, search_term: str) -> str:
-    """Classifica o vídeo nos subnichos dark configurados; usa categoria do YT como fallback."""
+    """Classifica o vídeo nos subnichos configurados; usa categoria do YT como fallback."""
     tags = " ".join(stat.get("tags", []))
     haystack = f"{stat.get('title', '')} {tags} {search_term}".lower()
 
@@ -109,7 +128,7 @@ def classify_dark_niche(stat: dict, search_term: str) -> str:
 
 
 def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
-                  search_term: str, lang: str = "pt") -> list[dict]:
+                  search_term: str, lang: str = "en") -> list[dict]:
     qualified = []
     seen = set()
 
@@ -136,25 +155,30 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
         if dur < config.VIDEO_MIN_DURATION_SECONDS:
             continue
 
+        # Vídeo recente (<= 14 dias)
+        if not is_video_recent(stat["publishedAt"]):
+            continue
+
         # Canal jovem (<= 180 dias)
         if not is_channel_new(ch):
             continue
 
-        # Views mínimas (>= 30k)
+        # Views mínimas (>= 15k)
         if stat["viewCount"] < config.VIDEO_MIN_VIEWS:
             continue
 
-        # Velocidade média (>= 1.500 views/dia)
+        # Velocidade média (>= 800 views/dia)
         vpd = calc_views_per_day(stat["viewCount"], stat["publishedAt"])
         if vpd < config.VIDEO_MIN_VIEWS_PER_DAY:
             continue
 
-        # Idioma real dentro de PT / EN / ES
+        # Idioma real dentro de EN / ES (exclui PT e outros idiomas)
         detected_lang = detect_lang(stat, lang)
         if detected_lang is None:
             continue
 
         niche = classify_dark_niche(stat, search_term)
+        outlier = calc_outlier_ratio(stat["viewCount"], ch["subscriberCount"])
 
         qualified.append({
             "videoId":         vid,
@@ -164,6 +188,7 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
             "viewCount":       stat["viewCount"],
             "likeCount":       stat["likeCount"],
             "viewsPerDay":     round(vpd, 0),
+            "outlierRatio":    outlier,
             "durationSecs":    dur,
             "publishedAt":     stat["publishedAt"],
             "videoAgeDays":    video_age_days(stat["publishedAt"]),

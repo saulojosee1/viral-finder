@@ -1,5 +1,5 @@
 """
-reporter.py — Relatório HTML único focado em Canais Dark Narrados (≥ 8 min · PT + EN + ES)
+reporter.py — Relatório HTML focado em Saúde & Performance (EN + ES · Vídeo ≤ 14d · Outlier Ratio)
 """
 import json
 import os
@@ -19,7 +19,7 @@ NICHE_EMOJIS = {
     "Filme & Animação":                  "🎥",
 }
 
-LANG_FLAG = {"pt": "🇧🇷", "en": "🇺🇸", "es": "🇪🇸", "": "🌐"}
+LANG_FLAG = {"en": "🇺🇸", "es": "🇪🇸", "": "🌐"}
 
 
 def _fmt(n: int) -> str:
@@ -45,6 +45,16 @@ def _fmt_date(iso: str) -> str:
         return iso
 
 
+def _fmt_outlier(ratio: float | None) -> str:
+    if ratio is None:
+        return '<span style="color:var(--muted)">—</span>'
+    if ratio >= 3.0:
+        return f'<span class="out-badge hot">🚀 {ratio:.1f}x</span>'
+    if ratio >= 1.0:
+        return f'<span class="out-badge good">🔥 {ratio:.1f}x</span>'
+    return f'<span class="out-badge">{ratio:.1f}x</span>'
+
+
 def _age(iso: str) -> int:
     try:
         return (datetime.now(timezone.utc) - datetime.fromisoformat(iso.replace("Z", "+00:00"))).days
@@ -60,14 +70,14 @@ def _niche_stats(videos: list[dict]) -> list[dict]:
     })
     for v in videos:
         n = v["niche"]
-        l = v.get("language", "pt")
+        l = v.get("language", "en")
         data[n]["totalViews"] += v["viewCount"]
         data[n]["totalVideos"] += 1
         data[n]["channels"].add(v["channelId"])
         data[n]["totalVPD"] += v["viewsPerDay"]
         data[n]["byLang"][l]["views"] += v["viewCount"]
         data[n]["byLang"][l]["videos"] += 1
-        if data[n]["topVideo"] is None or v["viewCount"] > data[n]["topVideo"]["viewCount"]:
+        if data[n]["topVideo"] is None or v["viewsPerDay"] > data[n]["topVideo"]["viewsPerDay"]:
             data[n]["topVideo"] = v
 
     result = []
@@ -76,15 +86,15 @@ def _niche_stats(videos: list[dict]) -> list[dict]:
         ch_count = len(d["channels"])
         avg_vpd = d["totalVPD"] / cnt
 
-        compat = config.DARK_CHANNEL_COMPAT.get(niche, 70)
-        demand = min(d["totalViews"] / 500_000, 100)
+        compat = config.DARK_CHANNEL_COMPAT.get(niche, 75)
+        demand = min(d["totalViews"] / 300_000, 100)
         comp_inv = max(0, 100 - max(ch_count - 1, 0) * 6)
-        speed = min(avg_vpd / 150, 100)
+        speed = min(avg_vpd / 100, 100)
         opp_score = round(compat * 0.40 + demand * 0.25 + comp_inv * 0.20 + speed * 0.15)
 
         result.append({
             "niche":        niche,
-            "emoji":        NICHE_EMOJIS.get(niche, "🌑"),
+            "emoji":        NICHE_EMOJIS.get(niche, "💪"),
             "totalViews":   d["totalViews"],
             "totalVideos":  cnt,
             "channelCount": ch_count,
@@ -93,7 +103,7 @@ def _niche_stats(videos: list[dict]) -> list[dict]:
             "topVideo":     d["topVideo"],
             "oppScore":     opp_score,
             "darkCompat":   compat,
-            "darkFormat":   config.DARK_CHANNEL_FORMAT.get(niche, "Narração + B-roll temático + textos"),
+            "darkFormat":   config.DARK_CHANNEL_FORMAT.get(niche, "Animação + narração explicativa"),
         })
 
     return sorted(result, key=lambda x: x["totalViews"], reverse=True)
@@ -113,21 +123,24 @@ def _top_channels(videos: list[dict]) -> list[dict]:
                 "viralVideos":     0,
                 "totalViews":      0,
                 "avgVPD":          0.0,
+                "maxOutlier":      0.0,
                 "languages":       set(),
             }
         chs[cid]["viralVideos"] += 1
         chs[cid]["totalViews"] += v["viewCount"]
         chs[cid]["avgVPD"] += v["viewsPerDay"]
-        chs[cid]["languages"].add(v.get("language", "pt"))
+        if (v.get("outlierRatio") or 0) > chs[cid]["maxOutlier"]:
+            chs[cid]["maxOutlier"] = v["outlierRatio"]
+        chs[cid]["languages"].add(v.get("language", "en"))
     for ch in chs.values():
         ch["avgVPD"] = round(ch["avgVPD"] / ch["viralVideos"], 0)
-    return sorted(chs.values(), key=lambda x: x["totalViews"], reverse=True)
+    return sorted(chs.values(), key=lambda x: x["avgVPD"], reverse=True)
 
 
 def _lang_breakdown(videos: list[dict]) -> dict:
     bd: dict[str, dict] = defaultdict(lambda: {"views": 0, "videos": 0, "channels": set()})
     for v in videos:
-        l = v.get("language", "pt")
+        l = v.get("language", "en")
         bd[l]["views"] += v["viewCount"]
         bd[l]["videos"] += 1
         bd[l]["channels"].add(v["channelId"])
@@ -149,15 +162,15 @@ def _css() -> str:
   .run-date{display:inline-block;margin-top:.8rem;padding:.3rem 1rem;
     background:rgba(0,0,0,.35);border:1px solid var(--accent);border-radius:999px;font-size:.85rem;color:#22d3ee;}
   .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
-    gap:1rem;padding:2rem;max-width:1320px;margin:0 auto;}
+    gap:1rem;padding:2rem;max-width:1360px;margin:0 auto;}
   .sum-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
     padding:1.2rem;text-align:center;}
   .sum-card .val{font-size:1.9rem;font-weight:800;color:var(--accent2);}
   .sum-card .lbl{font-size:.78rem;color:var(--muted);margin-top:.2rem;}
-  .section{max-width:1320px;margin:0 auto;padding:1rem 2rem 2rem;}
+  .section{max-width:1360px;margin:0 auto;padding:1rem 2rem 2rem;}
   .section h2{font-size:1.25rem;font-weight:700;margin-bottom:1.2rem;padding-bottom:.6rem;
     border-bottom:2px solid var(--border);}
-  .lang-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin-bottom:1.5rem;}
+  .lang-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.5rem;}
   .lang-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;}
   .lang-title{font-size:1.1rem;font-weight:700;margin-bottom:.8rem;}
   .lang-stat{display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border);font-size:.85rem;}
@@ -217,6 +230,10 @@ def _css() -> str:
   .clink:hover{text-decoration:underline;}
   .cage{font-size:.73rem;color:var(--muted);}
   .nbadge{background:rgba(124,58,237,.15);border:1px solid var(--accent);color:#c4b5fd;border-radius:999px;padding:.13rem .55rem;font-size:.73rem;white-space:nowrap;}
+  .out-badge{border-radius:999px;padding:.15rem .55rem;font-size:.76rem;font-weight:700;background:var(--surface2);border:1px solid var(--border);white-space:nowrap;}
+  .out-badge.good{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12);}
+  .out-badge.hot{color:#10b981;border-color:#10b981;background:rgba(16,185,129,.15);}
+  .age-pill{background:rgba(6,182,212,.12);color:#22d3ee;border-radius:999px;padding:.12rem .5rem;font-size:.75rem;font-weight:600;white-space:nowrap;}
   .footer{text-align:center;padding:2rem;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);margin-top:2rem;}
   @media(max-width:600px){.header h1{font-size:1.5rem;}.section{padding:1rem;}.thumb{display:none;}}
 """
@@ -228,6 +245,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     lang_bd      = _lang_breakdown(videos)
     total_views  = sum(v["viewCount"] for v in videos)
     total_ch     = len({v["channelId"] for v in videos})
+    outliers_gt2 = sum(1 for v in videos if (v.get("outlierRatio") or 0) >= 2.0)
 
     lang_cards = ""
     for lang, _, lbl in config.LANGUAGES:
@@ -237,7 +255,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
         <div class="lang-card">
           <div class="lang-title">{lbl}</div>
           <div class="lang-stat"><span>Views totais</span><span class="lang-val">{_fmt(d['views'])}</span></div>
-          <div class="lang-stat"><span>Vídeos virais</span><span class="lang-val">{d['videos']}</span></div>
+          <div class="lang-stat"><span>Vídeos frescos (≤ {config.VIDEO_MAX_AGE_DAYS}d)</span><span class="lang-val">{d['videos']}</span></div>
           <div class="lang-stat"><span>Canais únicos</span><span class="lang-val">{d['channels']}</span></div>
           <div class="lang-stat"><span>% das views totais</span><span class="lang-val">{pct}%</span></div>
         </div>"""
@@ -247,7 +265,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     for n in top_opp:
         cls   = "high" if n["oppScore"] >= 70 else ("mid" if n["oppScore"] >= 45 else "low")
         label = "🟢 ALTA OPORTUNIDADE" if cls == "high" else ("🟡 OPORTUNIDADE MÉDIA" if cls == "mid" else "🔴 BAIXA OPORTUNIDADE")
-        max_lv = max((n["byLang"].get(l, {}).get("views", 0) for l in ["pt", "en", "es"]), default=1) or 1
+        max_lv = max((n["byLang"].get(l, {}).get("views", 0) for l in ["en", "es"]), default=1) or 1
         lang_bars = ""
         for lang, _, lbl in config.LANGUAGES:
             lv = n["byLang"].get(lang, {}).get("views", 0)
@@ -265,12 +283,12 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <div class="opp-niche">{n['emoji']} {n['niche']}</div>
           <span class="opp-label">{label}</span>
           <div class="opp-row"><span class="opp-key">👁 Views totais</span><span class="opp-val">{_fmt(n['totalViews'])}</span></div>
-          <div class="opp-row"><span class="opp-key">📹 Vídeos qualificados</span><span class="opp-val">{n['totalVideos']}</span></div>
-          <div class="opp-row"><span class="opp-key">📢 Canais encontrados</span><span class="opp-val">{n['channelCount']}</span></div>
+          <div class="opp-row"><span class="opp-key">📹 Vídeos (≤ {config.VIDEO_MAX_AGE_DAYS}d)</span><span class="opp-val">{n['totalVideos']}</span></div>
+          <div class="opp-row"><span class="opp-key">📢 Canais jovens</span><span class="opp-val">{n['channelCount']}</span></div>
           <div class="opp-row"><span class="opp-key">⚡ Velocidade média</span><span class="opp-val">{_fmt(int(n['avgVPD']))}/dia</span></div>
           <div class="opp-row"><span class="opp-key">🤖 Compat. dark</span><span class="opp-val">{n['darkCompat']}/100</span></div>
           <div class="opp-format">🎬 Formato sugerido: {n['darkFormat']}</div>
-          {f'<div class="opp-format" style="margin-top:.4rem">🏆 Top vídeo: <a href="{tv.get("videoUrl", "")}" target="_blank" style="color:var(--accent2)">{tv.get("videoTitle", "")[:48]}…</a></div>' if tv else ''}
+          {f'<div class="opp-format" style="margin-top:.4rem">⚡ Mais rápido: <a href="{tv.get("videoUrl", "")}" target="_blank" style="color:var(--accent2)">{tv.get("videoTitle", "")[:48]}…</a></div>' if tv else ''}
           <div class="opp-lang-bar">{lang_bars}</div>
         </div>"""
 
@@ -280,7 +298,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
         tv    = n.get("topVideo") or {}
         lang_pills_html = "".join(
             f'<span class="lang-pill">{LANG_FLAG.get(l, "")} {_fmt(n["byLang"][l]["views"])} views</span>'
-            for l in ["pt", "en", "es"] if n["byLang"].get(l, {}).get("views", 0) > 0
+            for l in ["en", "es"] if n["byLang"].get(l, {}).get("views", 0) > 0
         )
         niche_cards += f"""
         <div class="niche-card {'top' if i <= 3 else ''}">
@@ -294,7 +312,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
               <span class="pill s">⚡ {_fmt(int(n['avgVPD']))}/dia</span>
             </div>
             <div class="lang-pills">{lang_pills_html}</div>
-            {f'<div class="top-hint">🏆 <a href="{tv.get("videoUrl", "")}" target="_blank">{tv.get("videoTitle", "")[:65]}…</a></div>' if tv else ''}
+            {f'<div class="top-hint">⚡ <a href="{tv.get("videoUrl", "")}" target="_blank">{tv.get("videoTitle", "")[:65]}…</a></div>' if tv else ''}
           </div>
         </div>"""
 
@@ -302,6 +320,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     for i, ch in enumerate(top_channels[:30], 1):
         age   = _age(ch["createdAt"])
         langs = " ".join(LANG_FLAG.get(l, "") for l in sorted(ch.get("languages", set())))
+        max_out = ch["maxOutlier"] if ch["maxOutlier"] > 0 else None
         ch_rows += f"""
         <tr>
           <td class="rk">{i}</td>
@@ -310,12 +329,40 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <td class="num">{ch['viralVideos']}</td>
           <td class="num">{_fmt(ch['totalViews'])}</td>
           <td class="num spd">⚡ {_fmt(int(ch['avgVPD']))}/dia</td>
+          <td class="num">{_fmt_outlier(max_out)}</td>
           <td><span class="nbadge">{ch['niche']}</span></td>
           <td class="num">{_fmt(ch['subscriberCount'])}</td>
         </tr>"""
 
+    # Top Outliers (vídeos que mais furaram a bolha do canal: outlier >= 1.5x)
+    outlier_videos = sorted(
+        [v for v in videos if (v.get("outlierRatio") or 0) >= 1.5],
+        key=lambda x: x["outlierRatio"],
+        reverse=True,
+    )[:20]
+    outlier_rows = ""
+    for i, v in enumerate(outlier_videos, 1):
+        age = _age(v["channelCreated"])
+        flag = LANG_FLAG.get(v.get("language", ""), "🌐")
+        outlier_rows += f"""
+        <tr>
+          <td class="rk">{i}</td>
+          <td><a href="{v['videoUrl']}" target="_blank" class="vlink">
+            <img src="{v['thumbnailUrl']}" class="thumb" onerror="this.style.display='none'">
+            {v['videoTitle'][:58]}{'…' if len(v['videoTitle']) > 58 else ''}
+          </a></td>
+          <td><a href="{v['channelUrl']}" target="_blank" class="clink">{v['channelTitle']}</a>
+            <div class="cage">{age}d de vida · {_fmt(v['subscriberCount'])} inscritos · {flag}</div></td>
+          <td class="num">{_fmt_outlier(v.get('outlierRatio'))}</td>
+          <td class="num">{_fmt(v['viewCount'])}</td>
+          <td class="num spd">⚡ {_fmt(int(v['viewsPerDay']))}/dia</td>
+          <td><span class="age-pill">{v.get('videoAgeDays', '?')}d atrás</span></td>
+          <td><span class="nbadge">{v['niche']}</span></td>
+        </tr>"""
+
+    # Tabela principal ordenada por velocidade (views/dia) para mostrar o que está explodindo AGORA
     vid_rows = ""
-    for i, v in enumerate(sorted(videos, key=lambda x: x["viewCount"], reverse=True)[:150], 1):
+    for i, v in enumerate(sorted(videos, key=lambda x: x["viewsPerDay"], reverse=True)[:150], 1):
         age  = _age(v["channelCreated"])
         dur  = _fmt_dur(v.get("durationSecs", 0))
         flag = LANG_FLAG.get(v.get("language", ""), "🌐")
@@ -324,48 +371,64 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <td class="rk">{i}</td>
           <td><a href="{v['videoUrl']}" target="_blank" class="vlink">
             <img src="{v['thumbnailUrl']}" class="thumb" onerror="this.style.display='none'">
-            {v['videoTitle'][:58]}{'…' if len(v['videoTitle']) > 58 else ''}
+            {v['videoTitle'][:56]}{'…' if len(v['videoTitle']) > 56 else ''}
           </a></td>
           <td><a href="{v['channelUrl']}" target="_blank" class="clink">{v['channelTitle']}</a>
-            <div class="cage">{age} dias · {flag}</div></td>
-          <td class="num">{_fmt(v['viewCount'])}</td>
+            <div class="cage">{age}d de canal · {flag}</div></td>
           <td class="num spd">⚡ {_fmt(int(v['viewsPerDay']))}/dia</td>
+          <td class="num">{_fmt_outlier(v.get('outlierRatio'))}</td>
+          <td class="num">{_fmt(v['viewCount'])}</td>
+          <td><span class="age-pill">{v.get('videoAgeDays', '?')}d atrás</span></td>
           <td class="num">{dur}</td>
           <td><span class="nbadge">{v['niche']}</span></td>
-          <td>{_fmt_date(v['publishedAt'])}</td>
         </tr>"""
+
+    outlier_section = ""
+    if outlier_videos:
+        outlier_section = f"""
+<div class="section">
+  <h2>🚀 Top Outliers — Temas Validados em Canais Pequenos (Views ÷ Inscritos ≥ 1.5x)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Outlier</th><th>Views</th><th>Velocidade</th><th>Idade</th><th>Subnicho</th></tr></thead>
+      <tbody>{outlier_rows}</tbody>
+    </table>
+  </div>
+</div>"""
 
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>💪 Viral Finder Saúde & Fitness — {run_date}</title>
+<title>💪 Radar Saúde EN+ES (≤{config.VIDEO_MAX_AGE_DAYS}d) — {run_date}</title>
 <style>{_css()}</style>
 </head>
 <body>
 <div class="header">
-  <h1>💪 Viral Finder — Saúde, Emagrecimento & Hipertrofia</h1>
-  <p>Gordura Abdominal · Remédios/GLP-1 · Hipertrofia · Tendões · Saúde & Longevidade | 🌍 PT + EN + ES</p>
-  <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS} dias · Vídeo ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min · ≥ {_fmt(config.VIDEO_MIN_VIEWS)} views · ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/dia · Sem podcasts/vlogs/reacts/gameplay</p>
+  <h1>💪 Radar Saúde — Modelagem EN + ES → PT-BR</h1>
+  <p>Gordura Abdominal · Remédios/GLP-1 · Hipertrofia · Tendões · Saúde & Longevidade | 🇺🇸 + 🇪🇸</p>
+  <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Vídeo ≤ {config.VIDEO_MAX_AGE_DAYS}d · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min · ≥ {_fmt(config.VIDEO_MIN_VIEWS)} views · ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/dia · Sem PT/podcasts/vlogs/gameplay</p>
   <div class="run-date">📅 {run_date}</div>
 </div>
 
 <div class="summary">
-  <div class="sum-card"><div class="val">{len(videos)}</div><div class="lbl">Vídeos dark encontrados</div></div>
-  <div class="sum-card"><div class="val">{total_ch}</div><div class="lbl">Canais dark qualificados</div></div>
+  <div class="sum-card"><div class="val">{len(videos)}</div><div class="lbl">Vídeos frescos (≤ {config.VIDEO_MAX_AGE_DAYS}d)</div></div>
+  <div class="sum-card"><div class="val">{total_ch}</div><div class="lbl">Canais jovens (≤ {config.CHANNEL_MAX_AGE_DAYS}d)</div></div>
+  <div class="sum-card"><div class="val">{outliers_gt2}</div><div class="lbl">Outliers (≥ 2x inscritos)</div></div>
   <div class="sum-card"><div class="val">{_fmt(total_views)}</div><div class="lbl">Views totais</div></div>
-  <div class="sum-card"><div class="val">{len(niche_data)}</div><div class="lbl">Subnichos detectados</div></div>
-  <div class="sum-card"><div class="val">3</div><div class="lbl">Idiomas monitorados</div></div>
+  <div class="sum-card"><div class="val">{len(niche_data)}</div><div class="lbl">Subnichos ativos</div></div>
 </div>
 
 <div class="section">
-  <h2>🌍 Comparativo por Idioma</h2>
+  <h2>🌍 Comparativo 🇺🇸 English vs 🇪🇸 Español</h2>
   <div class="lang-grid">{lang_cards}</div>
 </div>
 
+{outlier_section}
+
 <div class="section">
-  <h2>🎯 Oportunidades para Canal Dark — Top Subnichos</h2>
+  <h2>🎯 Oportunidades para Modelar em PT-BR</h2>
   <div class="opp-grid">{opp_cards}</div>
 </div>
 
@@ -375,27 +438,27 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="section">
-  <h2>📢 Top 30 Canais Dark para Modelar</h2>
+  <h2>📢 Top 30 Canais Jovens (ordenado por velocidade)</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>#</th><th>Canal</th><th>Vídeos</th><th>Views totais</th><th>Velocidade média</th><th>Subnicho</th><th>Inscritos</th></tr></thead>
+      <thead><tr><th>#</th><th>Canal</th><th>Vídeos</th><th>Views totais</th><th>Velocidade média</th><th>Maior Outlier</th><th>Subnicho</th><th>Inscritos</th></tr></thead>
       <tbody>{ch_rows}</tbody>
     </table>
   </div>
 </div>
 
 <div class="section">
-  <h2>🎬 Top 150 Vídeos Narrados (≥ 8 min)</h2>
+  <h2>⚡ Top 150 Vídeos Mais Rápidos (≤ {config.VIDEO_MAX_AGE_DAYS} dias · ≥ 8 min)</h2>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Views</th><th>Velocidade</th><th>Duração</th><th>Subnicho</th><th>Publicado</th></tr></thead>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Velocidade</th><th>Outlier</th><th>Views</th><th>Postado</th><th>Duração</th><th>Subnicho</th></tr></thead>
       <tbody>{vid_rows}</tbody>
     </table>
   </div>
 </div>
 
 <div class="footer">
-  Viral Finder Saúde & Performance · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS} dias · ≥ 8 min · ≥ 30k views · ≥ 1.5k views/dia · PT + EN + ES
+  Viral Finder Saúde · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Vídeo ≤ {config.VIDEO_MAX_AGE_DAYS}d · ≥ 8 min · ≥ 15k views · ≥ 800/dia · EN + ES
 </div>
 </body>
 </html>"""
