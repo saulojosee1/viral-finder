@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 def collect_dark_videos(youtube) -> list[dict]:
     logger.info("=" * 60)
-    logger.info("🌑 Viral Finder Dark — UFOs, Mistérios, True Crime, História & Terror")
+    logger.info("💪 Viral Finder Saúde — Emagrecimento, Hipertrofia, Tendões & Longevidade")
     logger.info(
         f"📋 Critérios: canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
         f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "

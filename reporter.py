@@ -8,15 +8,15 @@ from collections import defaultdict
 import config
 
 NICHE_EMOJIS = {
-    "UFOs & Espaço":                       "🛸",
-    "Mistérios & Icebergs":                "🔍",
-    "Casos Policiais & True Crime":        "🕵️",
-    "História Oculta & Lugares Proibidos": "🏛️",
-    "Terror & Sobrenatural":               "👻",
-    "Ciência & Tecnologia":                "🔬",
-    "Educação":                            "📚",
-    "Entretenimento":                      "🎬",
-    "Filme & Animação":                    "🎥",
+    "Emagrecimento & Gordura Abdominal": "🔥",
+    "Remédios, GLP-1 & Suplementos":     "💊",
+    "Hipertrofia & Massa Muscular":      "💪",
+    "Tendões, Articulações & Dor":       "🦴",
+    "Saúde, Hormônios & Longevidade":    "🧬",
+    "Ciência & Tecnologia":              "🔬",
+    "Educação":                          "📚",
+    "Entretenimento":                    "🎬",
+    "Filme & Animação":                  "🎥",
 }
 
 LANG_FLAG = {"pt": "🇧🇷", "en": "🇺🇸", "es": "🇪🇸", "": "🌐"}
@@ -340,13 +340,13 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>🌑 Viral Finder Dark — {run_date}</title>
+<title>💪 Viral Finder Saúde & Fitness — {run_date}</title>
 <style>{_css()}</style>
 </head>
 <body>
 <div class="header">
-  <h1>🌑 Viral Finder — Canais Dark</h1>
-  <p>UFOs · Mistérios · Casos Policiais · História Oculta · Terror | 🌍 PT + EN + ES</p>
+  <h1>💪 Viral Finder — Saúde, Emagrecimento & Hipertrofia</h1>
+  <p>Gordura Abdominal · Remédios/GLP-1 · Hipertrofia · Tendões · Saúde & Longevidade | 🌍 PT + EN + ES</p>
   <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS} dias · Vídeo ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min · ≥ {_fmt(config.VIDEO_MIN_VIEWS)} views · ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/dia · Sem podcasts/vlogs/reacts/gameplay</p>
   <div class="run-date">📅 {run_date}</div>
 </div>
@@ -395,7 +395,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="footer">
-  Viral Finder Dark · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS} dias · ≥ 8 min · ≥ 30k views · ≥ 1.5k views/dia · PT + EN + ES
+  Viral Finder Saúde & Performance · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS} dias · ≥ 8 min · ≥ 30k views · ≥ 1.5k views/dia · PT + EN + ES
 </div>
 </body>
 </html>"""

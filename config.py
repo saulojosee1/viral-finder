@@ -4,11 +4,11 @@ from datetime import datetime, timedelta, timezone
 # ── API ───────────────────────────────────────────────────────────────────────
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
 
-# ── Critérios de qualidade (garimpagem ampliada para canais dark) ─────────────
+# ── Critérios de qualidade (garimpagem ampliada) ──────────────────────────────
 CHANNEL_MAX_AGE_DAYS       = 180     # canais criados há no máximo 6 meses
 VIDEO_MIN_VIEWS            = 30_000  # mínimo de 30k views por vídeo
 VIDEO_MIN_VIEWS_PER_DAY    = 1_500   # velocidade média mínima desde a publicação
-VIDEO_MIN_DURATION_SECONDS = 480     # 8 minutos ou mais (médios + longos narrados)
+VIDEO_MIN_DURATION_SECONDS = 480     # 8 minutos ou mais (médios + longos)
 
 # ── Exclusões (GTA 6 + formatos com rosto/podcast/react/gameplay) ─────────────
 EXCLUDED_TERMS = [
@@ -29,36 +29,36 @@ LANGUAGES = [
     ("es", "ES", "Español 🇪🇸"),
 ]
 
-# ── Termos de busca por idioma (nichos dark: UFO, mistérios, true crime, etc.) ─
+# ── Termos de busca por idioma (Saúde, Emagrecimento, Hipertrofia, Tendões) ───
 # Cota: 7 termos × 3 idiomas × 2 faixas (medium + long) × 100 = 4.200 units/run
 # Limite diário gratuito: 10.000 units → margem segura para até 2 runs/dia
 SEARCH_TERMS = {
     "pt": [
-        "ovnis misterio",
-        "misterios inexplicaveis",
-        "iceberg explicado",
-        "caso criminal real",
-        "desaparecimento misterioso",
-        "historia oculta civilizacoes",
-        "relatos sobrenaturais terror",
+        "queima gordura barriga",
+        "metodos emagrecer perder peso",
+        "remedios emagrecer ozempic mounjaro",
+        "hipertrofia massa muscular",
+        "tendoes articulacoes fortalecimento",
+        "saude inflamacao metabolismo",
+        "jejum intermitente emagrecimento",
     ],
     "en": [
-        "ufo alien documentary",
-        "unsolved mystery documentary",
-        "iceberg explained",
-        "true crime documentary",
-        "mysterious disappearance",
-        "forbidden history ancient",
-        "scary true stories paranormal",
+        "burn belly fat science",
+        "weight loss method metabolism",
+        "weight loss medication ozempic glp1",
+        "muscle hypertrophy science",
+        "tendon strength joint recovery",
+        "health longevity inflammation",
+        "fat loss explained animation",
     ],
     "es": [
-        "ovnis misterio real",
-        "misterios sin resolver",
-        "iceberg explicado",
-        "crimen real caso",
-        "desaparicion misteriosa",
-        "historia oculta prohibida",
-        "historias terror reales paranormal",
+        "quemar grasa abdominal barriga",
+        "metodos bajar de peso adelgazar",
+        "medicamentos adelgazar ozempic",
+        "hipertrofia ganar masa muscular",
+        "tendones articulaciones dolor",
+        "salud inflamacion metabolismo",
+        "ayuno intermitente perder grasa",
     ],
 }
 
@@ -75,50 +75,57 @@ SEARCH_PUBLISHED_AFTER = (NOW - timedelta(days=CHANNEL_MAX_AGE_DAYS)).strftime("
 # ── Saída ─────────────────────────────────────────────────────────────────────
 REPORTS_DIR = "reports"
 
-# ── Subnichos Dark (classificação automática + compatibilidade/formato) ────────
+# ── Subnichos de Saúde & Performance (classificação + compatibilidade/formato) ─
 DARK_SUBNICHES = [
-    ("UFOs & Espaço", [
-        "ufo", "ovnis", "ovni", "alien", "aliens", "extraterrestre", "uap",
-        "area 51", "nasa", "space", "universo", "espaço", "espacio", "cosmos", "planet",
+    ("Emagrecimento & Gordura Abdominal", [
+        "emagrec", "perder peso", "gordura", "barriga", "abdomen", "abdômen",
+        "belly fat", "lose weight", "weight loss", "fat loss", "burn fat", "visceral",
+        "bajar de peso", "adelgazar", "grasa abdominal", "quema grasa", "quemar grasa",
+        "metabolismo", "metabolism", "jejum", "intermittent fasting", "ayuno", "caloric",
     ]),
-    ("Casos Policiais & True Crime", [
-        "true crime", "crimen", "crime", "criminal", "murder", "killer", "serial",
-        "homicidio", "assassin", "policial", "fbi", "detective", "cold case",
-        "desaparec", "missing", "kidnap", "sequestro", "bodycam", "interrogation",
+    ("Remédios, GLP-1 & Suplementos", [
+        "remedio", "remédio", "medicamento", "ozempic", "mounjaro", "wegovy",
+        "semaglutid", "tirzepatid", "glp-1", "glp1", "suplement", "supplement",
+        "creatina", "creatine", "berberina", "berberine", "pastilla", "farmaco",
+        "fármaco", "pill", "orlistat", "sibutramina", "whey", "magnesio", "magnésio",
     ]),
-    ("Mistérios & Icebergs", [
-        "mystery", "mysteries", "misterio", "misterios", "mistério", "mistérios",
-        "unsolved", "unexplained", "inexplicav", "sin resolver", "iceberg",
-        "strange", "bizarre", "conspirac", "what really happened", "creepy mystery",
+    ("Hipertrofia & Massa Muscular", [
+        "hipertrofia", "hypertrophy", "muscle growth", "build muscle", "ganhar massa",
+        "massa muscular", "ganar masa", "musculo", "músculo", "muscular",
+        "treino", "workout", "testosteron", "protein", "proteina", "proteína",
+        "strength", "força", "fuerza", "biceps", "bíceps", "squat", "agachamento",
     ]),
-    ("História Oculta & Lugares Proibidos", [
-        "forbidden", "proibido", "prohibid", "ancient", "antiga", "antigua",
-        "civilizac", "civilization", "lost city", "arqueolog", "archaeolog",
-        "historia oculta", "hidden history", "secret history", "bunker", "titanic",
-        "chernobyl", "catastrophe", "disaster", "desastre", "deep sea", "mariana trench",
+    ("Tendões, Articulações & Dor", [
+        "tendao", "tendão", "tendoes", "tendões", "tendon", "tendons", "tendinit",
+        "ligament", "joint", "joints", "articulac", "articulaç", "joelho", "knee",
+        "ombro", "shoulder", "lombar", "back pain", "coluna", "spine", "fascia",
+        "mobility", "mobilidade", "movilidad", "colageno", "colágeno", "collagen",
+        "lesao", "lesão", "injury", "rehab", "cartilag", "menisco", "isometr",
     ]),
-    ("Terror & Sobrenatural", [
-        "horror", "terror", "scary", "paranormal", "ghost", "fantasma", "haunted",
-        "assombra", "sobrenatural", "urban legend", "lenda urbana", "leyenda",
-        "cryptid", "skinwalker", "demon", "creepy", "nightmare", "backrooms",
+    ("Saúde, Hormônios & Longevidade", [
+        "saude", "saúde", "health", "salud", "longevidade", "longevity", "longevidad",
+        "inflamacao", "inflamação", "inflammation", "inflamacion", "cortisol",
+        "insulina", "insulin", "sono", "sleep", "intestino", "gut health",
+        "hormonio", "hormônio", "hormone", "diabetes", "figado", "fígado", "liver",
+        "coracao", "coração", "heart", "glucose", "glicose", "autophagy", "autofagia",
     ]),
 ]
 
 DARK_CHANNEL_COMPAT = {
-    "UFOs & Espaço":                       98,
-    "Mistérios & Icebergs":                97,
-    "Casos Policiais & True Crime":        95,
-    "História Oculta & Lugares Proibidos": 96,
-    "Terror & Sobrenatural":               94,
-    "Ciência & Tecnologia":                90,
-    "Educação":                            88,
-    "Entretenimento":                      80,
+    "Emagrecimento & Gordura Abdominal": 97,
+    "Remédios, GLP-1 & Suplementos":     96,
+    "Hipertrofia & Massa Muscular":      94,
+    "Tendões, Articulações & Dor":       95,
+    "Saúde, Hormônios & Longevidade":    98,
+    "Ciência & Tecnologia":              88,
+    "Educação":                          88,
+    "Entretenimento":                    75,
 }
 
 DARK_CHANNEL_FORMAT = {
-    "UFOs & Espaço":                       "Narração grave + arquivos/clipes UFO + animações 3D espaciais",
-    "Mistérios & Icebergs":                "Estrutura de camadas/tópicos + B-roll sombrio + documentos na tela",
-    "Casos Policiais & True Crime":        "Linha do tempo + fotos/mapas/arquivos policiais + narração investigativa",
-    "História Oculta & Lugares Proibidos": "Documentário narrado + mapas antigos + imagens de satélite/stock",
-    "Terror & Sobrenatural":               "Storytelling em 1ª/3ª pessoa + sound design tenso + arte sombria",
+    "Emagrecimento & Gordura Abdominal": "Animação 3D do corpo + mecanismo da queima de gordura + narração científica",
+    "Remédios, GLP-1 & Suplementos":     "Comparativos visuais + gráficos de estudo + alertas/mecanismo de ação narrado",
+    "Hipertrofia & Massa Muscular":      "Anatomia muscular animada + biomecânica + estudos de hipertrofia narrados",
+    "Tendões, Articulações & Dor":       "Anatomia de tendões/ligamentos + demonstração de carga/recuperação + narração",
+    "Saúde, Hormônios & Longevidade":    "Mini-documentário médico/biológico + diagramas animados + rotina prática",
 }

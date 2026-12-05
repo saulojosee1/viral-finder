@@ -105,7 +105,7 @@ def classify_dark_niche(stat: dict, search_term: str) -> str:
         return best_niche
 
     cat = stat.get("categoryId", "")
-    return YOUTUBE_CATEGORIES.get(cat, "Mistérios & Icebergs")
+    return YOUTUBE_CATEGORIES.get(cat, "Saúde, Hormônios & Longevidade")
 
 
 def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
