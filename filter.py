@@ -1,6 +1,8 @@
 """
-filter.py — Critérios: canal ≤ 180d, vídeo ≤ 14d, ≥ 8 min, ≥ 15k views, ≥ 800/dia,
-            só EN + ES, anti-podcast/vlog/react/gameplay + cálculo de Outlier Ratio
+filter.py — Critérios:
+  - Canal ≤ 180d, duração ≥ 8 min, só EN + ES, anti-podcast/vlog/react/gameplay
+  - 🔥 Validado (≤ 14d): ≥ 15k views e ≥ 800 views/dia
+  - 🌱 Com Potencial (≤ 3d, Faixa Equilibrada): ≥ 3k views, ≥ 1.000 views/dia e Outlier ≥ 1.5x
 """
 import re
 import logging
@@ -25,7 +27,6 @@ LANG_MAP = {
     "es": "es", "es-419": "es", "es-mx": "es", "es-ar": "es", "es-co": "es", "es-es": "es",
 }
 
-# Rejeita títulos que claramente pertencem a outros idiomas (scripts não-latinos, vietnamita, indonésio, português)
 NON_TARGET_TEXT_RE = re.compile(
     r"[\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF"
     r"\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]"
@@ -86,12 +87,13 @@ def video_age_days(published_at: str) -> int:
         return 999
 
 
-def is_video_recent(published_at: str) -> bool:
+def is_video_recent(published_at: str, max_days: int = config.VIDEO_MAX_AGE_DAYS) -> bool:
     if not published_at:
         return False
     try:
         pub = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
-        return pub >= config.VIDEO_MIN_PUBLISHED
+        cutoff = config.POTENTIAL_MIN_PUBLISHED if max_days == config.POTENTIAL_MAX_AGE_DAYS else config.VIDEO_MIN_PUBLISHED
+        return pub >= cutoff
     except ValueError:
         return False
 
@@ -105,6 +107,29 @@ def calc_outlier_ratio(views: int, subscribers: int) -> float | None:
     if subscribers <= 0:
         return None
     return round(views / subscribers, 2)
+
+
+def classify_video_tier(views: int, vpd: float, published_at: str,
+                        outlier: float | None, hidden_subs: bool = False) -> str | None:
+    """
+    Classifica o vídeo em:
+      - 'validated': ≥ 15k views e ≥ 800 views/dia (em até 14d)
+      - 'potential': ≤ 3d, ≥ 3k views, ≥ 1.000 views/dia e outlier ≥ 1.5x
+    """
+    if views >= config.VIDEO_MIN_VIEWS and vpd >= config.VIDEO_MIN_VIEWS_PER_DAY:
+        return "validated"
+
+    if is_video_recent(published_at, max_days=config.POTENTIAL_MAX_AGE_DAYS):
+        if views < config.POTENTIAL_MIN_VIEWS or vpd < config.POTENTIAL_MIN_VIEWS_PER_DAY:
+            return None
+        if outlier is not None:
+            return "potential" if outlier >= config.POTENTIAL_MIN_OUTLIER else None
+        # Canal recém-criado com 0 inscritos visíveis conta como potencial;
+        # se ocultou inscritos de propósito, exige >= 5k views para evitar falso positivo.
+        if not hidden_subs or views >= 5_000:
+            return "potential"
+
+    return None
 
 
 def classify_dark_niche(stat: dict, search_term: str) -> str:
@@ -155,21 +180,21 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
         if dur < config.VIDEO_MIN_DURATION_SECONDS:
             continue
 
-        # Vídeo recente (<= 14 dias)
-        if not is_video_recent(stat["publishedAt"]):
+        # Vídeo dentro da janela máxima de 14 dias
+        if not is_video_recent(stat["publishedAt"], max_days=config.VIDEO_MAX_AGE_DAYS):
             continue
 
         # Canal jovem (<= 180 dias)
         if not is_channel_new(ch):
             continue
 
-        # Views mínimas (>= 15k)
-        if stat["viewCount"] < config.VIDEO_MIN_VIEWS:
-            continue
+        views = stat["viewCount"]
+        vpd = calc_views_per_day(views, stat["publishedAt"])
+        outlier = calc_outlier_ratio(views, ch["subscriberCount"])
+        hidden_subs = bool(ch.get("hiddenSubscriberCount", False))
 
-        # Velocidade média (>= 800 views/dia)
-        vpd = calc_views_per_day(stat["viewCount"], stat["publishedAt"])
-        if vpd < config.VIDEO_MIN_VIEWS_PER_DAY:
+        tier = classify_video_tier(views, vpd, stat["publishedAt"], outlier, hidden_subs)
+        if tier is None:
             continue
 
         # Idioma real dentro de EN / ES (exclui PT e outros idiomas)
@@ -178,20 +203,23 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
             continue
 
         niche = classify_dark_niche(stat, search_term)
-        outlier = calc_outlier_ratio(stat["viewCount"], ch["subscriberCount"])
+        age_days = video_age_days(stat["publishedAt"])
 
         qualified.append({
             "videoId":         vid,
             "videoTitle":      stat["title"],
             "videoUrl":        f"https://youtube.com/watch?v={vid}",
             "thumbnailUrl":    stat["thumbnailUrl"],
-            "viewCount":       stat["viewCount"],
+            "viewCount":       views,
             "likeCount":       stat["likeCount"],
             "viewsPerDay":     round(vpd, 0),
             "outlierRatio":    outlier,
             "durationSecs":    dur,
             "publishedAt":     stat["publishedAt"],
-            "videoAgeDays":    video_age_days(stat["publishedAt"]),
+            "videoAgeDays":    age_days,
+            "isRecent3d":      is_video_recent(stat["publishedAt"], max_days=config.POTENTIAL_MAX_AGE_DAYS),
+            "tier":            tier,
+            "tierLabel":       "🌱 Com Potencial (≤3d)" if tier == "potential" else "🔥 Validado",
             "channelId":       cid,
             "channelTitle":    ch["channelTitle"],
             "channelUrl":      f"https://youtube.com/channel/{cid}",

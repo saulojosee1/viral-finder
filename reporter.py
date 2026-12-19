@@ -234,6 +234,10 @@ def _css() -> str:
   .out-badge.good{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12);}
   .out-badge.hot{color:#10b981;border-color:#10b981;background:rgba(16,185,129,.15);}
   .age-pill{background:rgba(6,182,212,.12);color:#22d3ee;border-radius:999px;padding:.12rem .5rem;font-size:.75rem;font-weight:600;white-space:nowrap;}
+  .tier-badge{border-radius:999px;padding:.15rem .55rem;font-size:.73rem;font-weight:700;white-space:nowrap;}
+  .tier-badge.pot{background:rgba(16,185,129,.15);border:1px solid #10b981;color:#34d399;}
+  .tier-badge.val{background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fbbf24;}
+  .empty-box{background:var(--surface);border:1px dashed var(--border);border-radius:12px;padding:1.5rem;text-align:center;color:var(--muted);font-size:.9rem;}
   .footer{text-align:center;padding:2rem;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);margin-top:2rem;}
   @media(max-width:600px){.header h1{font-size:1.5rem;}.section{padding:1rem;}.thumb{display:none;}}
 """
@@ -246,6 +250,11 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     total_views  = sum(v["viewCount"] for v in videos)
     total_ch     = len({v["channelId"] for v in videos})
     outliers_gt2 = sum(1 for v in videos if (v.get("outlierRatio") or 0) >= 2.0)
+    recent_3d    = sorted(
+        [v for v in videos if v.get("isRecent3d") or v.get("videoAgeDays", 99) <= config.POTENTIAL_MAX_AGE_DAYS],
+        key=lambda x: x["viewsPerDay"],
+        reverse=True,
+    )
 
     lang_cards = ""
     for lang, _, lbl in config.LANGUAGES:
@@ -334,6 +343,46 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <td class="num">{_fmt(ch['subscriberCount'])}</td>
         </tr>"""
 
+    # Seção Radar Precoce (≤ 3 dias): inclui vídeos 'potential' e vídeos ≤ 3d que já bateram ≥ 15k views
+    potential_rows = ""
+    for i, v in enumerate(recent_3d[:50], 1):
+        age  = _age(v["channelCreated"])
+        dur  = _fmt_dur(v.get("durationSecs", 0))
+        flag = LANG_FLAG.get(v.get("language", ""), "🌐")
+        t_cls = "val" if v.get("tier") == "validated" else "pot"
+        t_lbl = "🔥 Já Validado" if v.get("tier") == "validated" else "🌱 Em Decolagem"
+        potential_rows += f"""
+        <tr>
+          <td class="rk">{i}</td>
+          <td><a href="{v['videoUrl']}" target="_blank" class="vlink">
+            <img src="{v['thumbnailUrl']}" class="thumb" onerror="this.style.display='none'">
+            {v['videoTitle'][:56]}{'…' if len(v['videoTitle']) > 56 else ''}
+          </a></td>
+          <td><a href="{v['channelUrl']}" target="_blank" class="clink">{v['channelTitle']}</a>
+            <div class="cage">{age}d canal · {_fmt(v['subscriberCount'])} insc. · {flag}</div></td>
+          <td><span class="tier-badge {t_cls}">{t_lbl}</span></td>
+          <td class="num spd">⚡ {_fmt(int(v['viewsPerDay']))}/dia</td>
+          <td class="num">{_fmt_outlier(v.get('outlierRatio'))}</td>
+          <td class="num">{_fmt(v['viewCount'])}</td>
+          <td><span class="age-pill">{v.get('videoAgeDays', '?')}d atrás</span></td>
+          <td class="num">{dur}</td>
+          <td><span class="nbadge">{v['niche']}</span></td>
+        </tr>"""
+
+    potential_section = f"""
+<div class="section">
+  <h2>🌱 Vídeos com Potencial — Lançados há ≤ {config.POTENTIAL_MAX_AGE_DAYS} Dias</h2>
+  <p style="color:var(--muted);font-size:.84rem;margin-bottom:1rem">
+    Radar precoce para sair na frente: ≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views · ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/dia · outlier ≥ {config.POTENTIAL_MIN_OUTLIER}x (ou já validados ≥ {_fmt(config.VIDEO_MIN_VIEWS)})
+  </p>
+  {f'''<div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Status</th><th>Velocidade</th><th>Outlier</th><th>Views</th><th>Postado</th><th>Duração</th><th>Subnicho</th></tr></thead>
+      <tbody>{potential_rows}</tbody>
+    </table>
+  </div>''' if recent_3d else '<div class="empty-box">Nenhum vídeo de ≤ 3 dias atingiu os critérios nesta execução.</div>'}
+</div>"""
+
     # Top Outliers (vídeos que mais furaram a bolha do canal: outlier >= 1.5x)
     outlier_videos = sorted(
         [v for v in videos if (v.get("outlierRatio") or 0) >= 1.5],
@@ -408,17 +457,19 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 <div class="header">
   <h1>💪 Radar Saúde — Modelagem EN + ES → PT-BR</h1>
   <p>Gordura Abdominal · Remédios/GLP-1 · Hipertrofia · Tendões · Saúde & Longevidade | 🇺🇸 + 🇪🇸</p>
-  <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Vídeo ≤ {config.VIDEO_MAX_AGE_DAYS}d · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min · ≥ {_fmt(config.VIDEO_MIN_VIEWS)} views · ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/dia · Sem PT/podcasts/vlogs/gameplay</p>
+  <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥ {_fmt(config.VIDEO_MIN_VIEWS)} views, ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/d) · 🌱 Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views, ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/d, ≥ {config.POTENTIAL_MIN_OUTLIER}x) · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min</p>
   <div class="run-date">📅 {run_date}</div>
 </div>
 
 <div class="summary">
-  <div class="sum-card"><div class="val">{len(videos)}</div><div class="lbl">Vídeos frescos (≤ {config.VIDEO_MAX_AGE_DAYS}d)</div></div>
+  <div class="sum-card"><div class="val" style="color:var(--green)">{len(recent_3d)}</div><div class="lbl">🌱 Com Potencial (≤ {config.POTENTIAL_MAX_AGE_DAYS}d)</div></div>
+  <div class="sum-card"><div class="val">{len(videos)}</div><div class="lbl">Total encontrados (≤ {config.VIDEO_MAX_AGE_DAYS}d)</div></div>
   <div class="sum-card"><div class="val">{total_ch}</div><div class="lbl">Canais jovens (≤ {config.CHANNEL_MAX_AGE_DAYS}d)</div></div>
   <div class="sum-card"><div class="val">{outliers_gt2}</div><div class="lbl">Outliers (≥ 2x inscritos)</div></div>
   <div class="sum-card"><div class="val">{_fmt(total_views)}</div><div class="lbl">Views totais</div></div>
-  <div class="sum-card"><div class="val">{len(niche_data)}</div><div class="lbl">Subnichos ativos</div></div>
 </div>
+
+{potential_section}
 
 <div class="section">
   <h2>🌍 Comparativo 🇺🇸 English vs 🇪🇸 Español</h2>
@@ -458,7 +509,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="footer">
-  Viral Finder Saúde · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Vídeo ≤ {config.VIDEO_MAX_AGE_DAYS}d · ≥ 8 min · ≥ 15k views · ≥ 800/dia · EN + ES
+  Viral Finder Saúde · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥3k, ≥1k/d, ≥1.5x) · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥15k, ≥800/d) · EN + ES
 </div>
 </body>
 </html>"""

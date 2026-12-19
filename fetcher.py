@@ -121,13 +121,14 @@ def get_channel_details(youtube, channel_ids: list[str]) -> dict[str, dict]:
                 s       = item.get("statistics", {})
                 snippet = item.get("snippet", {})
                 details[cid] = {
-                    "channelTitle":    snippet.get("title", ""),
-                    "createdAt":       snippet.get("publishedAt", ""),
-                    "subscriberCount": int(s.get("subscriberCount", 0)),
-                    "videoCount":      int(s.get("videoCount", 0)),
-                    "viewCount":       int(s.get("viewCount", 0)),
-                    "thumbnailUrl":    snippet.get("thumbnails", {}).get("medium", {}).get("url", ""),
-                    "country":         snippet.get("country", ""),
+                    "channelTitle":          snippet.get("title", ""),
+                    "createdAt":             snippet.get("publishedAt", ""),
+                    "subscriberCount":       int(s.get("subscriberCount", 0)),
+                    "hiddenSubscriberCount": bool(s.get("hiddenSubscriberCount", False)),
+                    "videoCount":            int(s.get("videoCount", 0)),
+                    "viewCount":             int(s.get("viewCount", 0)),
+                    "thumbnailUrl":          snippet.get("thumbnails", {}).get("medium", {}).get("url", ""),
+                    "country":               snippet.get("country", ""),
                 }
         except HttpError as e:
             _check_fatal_http_error(e, "channels.list")

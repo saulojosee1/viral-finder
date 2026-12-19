@@ -4,12 +4,20 @@ from datetime import datetime, timedelta, timezone
 # ── API ───────────────────────────────────────────────────────────────────────
 YOUTUBE_API_KEY = os.environ.get("YOUTUBE_API_KEY", "")
 
-# ── Critérios de qualidade (foco em vídeos frescos de canais novos fora do PT) ─
+# ── Critérios: Canal jovem + Vídeos Validados (4–14d) + Com Potencial (≤ 3d) ──
 CHANNEL_MAX_AGE_DAYS       = 180     # canais criados há no máximo 6 meses
-VIDEO_MAX_AGE_DAYS         = 14      # vídeos postados há no máximo 2 semanas
-VIDEO_MIN_VIEWS            = 15_000  # mínimo de 15k views
-VIDEO_MIN_VIEWS_PER_DAY    = 800     # velocidade média mínima desde a publicação
 VIDEO_MIN_DURATION_SECONDS = 480     # 8 minutos ou mais (médios + longos)
+
+# Categoria 1 — 🔥 Já Validados (até 14 dias)
+VIDEO_MAX_AGE_DAYS         = 14
+VIDEO_MIN_VIEWS            = 15_000
+VIDEO_MIN_VIEWS_PER_DAY    = 800
+
+# Categoria 2 — 🌱 Com Potencial (até 3 dias · Faixa Equilibrada)
+POTENTIAL_MAX_AGE_DAYS     = 3
+POTENTIAL_MIN_VIEWS        = 3_000
+POTENTIAL_MIN_VIEWS_PER_DAY = 1_000
+POTENTIAL_MIN_OUTLIER      = 1.5     # views ÷ inscritos >= 1.5x
 
 # ── Exclusões (GTA 6 + formatos com rosto/podcast/react/gameplay) ─────────────
 EXCLUDED_TERMS = [
@@ -29,19 +37,14 @@ LANGUAGES = [
     ("es", "ES", "Español 🇪🇸"),
 ]
 
-# ── Termos de busca por idioma (Saúde, Emagrecimento, Hipertrofia, Tendões) ───
-# Cota: 10 termos × 2 idiomas × 2 faixas (medium + long) × 100 = 4.000 units/run
-# Limite diário gratuito: 10.000 units → margem segura para rodar todo dia
+# ── Termos de busca — Passagem 14 dias (7 × 2 × 2 × 100 = 2.800 units) ────────
 SEARCH_TERMS = {
     "en": [
         "burn belly fat science",
         "lose weight fast method",
         "ozempic mounjaro weight loss",
-        "glp1 natural weight loss",
         "muscle hypertrophy science",
-        "build muscle fast workout",
         "tendon strength joint pain",
-        "fix knee shoulder tendon",
         "reduce cortisol inflammation",
         "fat loss explained animation",
     ],
@@ -49,13 +52,29 @@ SEARCH_TERMS = {
         "quemar grasa abdominal barriga",
         "como bajar de peso metodo",
         "ozempic mounjaro bajar peso",
-        "remedios naturales adelgazar",
         "hipertrofia ganar masa muscular",
-        "aumentar musculo ciencia",
         "fortalecer tendones articulaciones",
-        "dolor rodilla hombro tendinitis",
         "bajar cortisol inflamacion",
         "ayuno intermitente perder grasa",
+    ],
+}
+
+# ── Termos de busca — Passagem dedicada ≤ 3 dias (5 × 2 × 2 × 100 = 2.000 units)
+# Total diário estimado: 2.800 + 2.000 = 4.800 units (limite gratuito: 10.000/dia)
+POTENTIAL_SEARCH_TERMS = {
+    "en": [
+        "burn belly fat",
+        "weight loss ozempic",
+        "muscle hypertrophy",
+        "tendon joint pain",
+        "cortisol fat loss",
+    ],
+    "es": [
+        "quemar grasa abdominal",
+        "bajar de peso ozempic",
+        "hipertrofia muscular",
+        "tendones articulaciones",
+        "perder grasa metodo",
     ],
 }
 
@@ -66,9 +85,11 @@ MAX_RESULTS_PER_TERM = 50
 
 # ── Datas ─────────────────────────────────────────────────────────────────────
 NOW = datetime.now(timezone.utc)
-CHANNEL_MIN_CREATED    = NOW - timedelta(days=CHANNEL_MAX_AGE_DAYS)
-VIDEO_MIN_PUBLISHED    = NOW - timedelta(days=VIDEO_MAX_AGE_DAYS)
-SEARCH_PUBLISHED_AFTER = VIDEO_MIN_PUBLISHED.strftime("%Y-%m-%dT%H:%M:%SZ")
+CHANNEL_MIN_CREATED       = NOW - timedelta(days=CHANNEL_MAX_AGE_DAYS)
+VIDEO_MIN_PUBLISHED       = NOW - timedelta(days=VIDEO_MAX_AGE_DAYS)
+POTENTIAL_MIN_PUBLISHED   = NOW - timedelta(days=POTENTIAL_MAX_AGE_DAYS)
+SEARCH_PUBLISHED_AFTER    = VIDEO_MIN_PUBLISHED.strftime("%Y-%m-%dT%H:%M:%SZ")
+POTENTIAL_PUBLISHED_AFTER = POTENTIAL_MIN_PUBLISHED.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 # ── Saída ─────────────────────────────────────────────────────────────────────
 REPORTS_DIR = "reports"

@@ -1,5 +1,5 @@
 """
-main.py — Viral Finder (Saúde & Performance · Vídeo ≤ 14d · Canal ≤ 180d · EN + ES)
+main.py — Viral Finder (Saúde & Performance · Radar 14d Validados + Radar Precoce ≤3d · EN + ES)
 """
 import logging
 import sys
@@ -22,41 +22,50 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def collect_dark_videos(youtube) -> list[dict]:
-    logger.info("=" * 65)
-    logger.info("💪 Viral Finder Saúde — Radar de Oportunidades EN + ES p/ PT-BR")
-    logger.info(
-        f"📋 Critérios: canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
-        f"vídeo ≤ {config.VIDEO_MAX_AGE_DAYS}d | "
-        f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "
-        f"views ≥ {config.VIDEO_MIN_VIEWS:,} | "
-        f"velocidade ≥ {config.VIDEO_MIN_VIEWS_PER_DAY:,}/dia"
-    )
-    logger.info("=" * 65)
-
-    all_raw = []
+def _run_search_pass(youtube, terms_by_lang: dict[str, list[str]], published_after: str, label: str) -> list[dict]:
+    logger.info(f"\n📡 Passagem: {label} (desde {published_after})")
+    collected = []
     for lang, region, lang_label in config.LANGUAGES:
-        terms = config.SEARCH_TERMS.get(lang, [])
-        logger.info(f"\n🌍 {lang_label}")
+        terms = terms_by_lang.get(lang, [])
         lang_count = 0
         for bucket in config.DURATION_BUCKETS:
             for term in terms:
                 raw = search_recent_videos(
                     youtube,
                     term,
-                    config.SEARCH_PUBLISHED_AFTER,
+                    published_after,
                     video_duration=bucket,
                     lang=lang,
                     region=region,
                 )
                 for item in raw:
                     item["_searchTerm"] = term
-                all_raw.extend(raw)
+                collected.extend(raw)
                 lang_count += len(raw)
-        logger.info(f"   → {lang_count} resultados brutos coletados")
+        logger.info(f"   🌍 {lang_label}: {lang_count} resultados brutos")
+    return collected
 
+
+def collect_dark_videos(youtube) -> list[dict]:
+    logger.info("=" * 70)
+    logger.info("💪 Viral Finder Saúde — Radar Validados (≤14d) + Com Potencial (≤3d)")
+    logger.info(
+        f"📋 Validados (≤{config.VIDEO_MAX_AGE_DAYS}d): canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
+        f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "
+        f"views ≥ {config.VIDEO_MIN_VIEWS:,} | ≥ {config.VIDEO_MIN_VIEWS_PER_DAY:,}/dia"
+    )
+    logger.info(
+        f"🌱 Potencial (≤{config.POTENTIAL_MAX_AGE_DAYS}d): views ≥ {config.POTENTIAL_MIN_VIEWS:,} | "
+        f"≥ {config.POTENTIAL_MIN_VIEWS_PER_DAY:,}/dia | outlier ≥ {config.POTENTIAL_MIN_OUTLIER}x"
+    )
+    logger.info("=" * 70)
+
+    raw_14d = _run_search_pass(youtube, config.SEARCH_TERMS, config.SEARCH_PUBLISHED_AFTER, "Validados ≤ 14 dias")
+    raw_3d  = _run_search_pass(youtube, config.POTENTIAL_SEARCH_TERMS, config.POTENTIAL_PUBLISHED_AFTER, "Radar Precoce ≤ 3 dias")
+
+    # Deduplica priorizando resultados da busca dedicada de 3d (preserva termo mais específico)
     seen: dict[str, dict] = {}
-    for v in all_raw:
+    for v in raw_3d + raw_14d:
         if v["videoId"] not in seen:
             seen[v["videoId"]] = v
     unique = list(seen.values())
@@ -84,7 +93,10 @@ def collect_dark_videos(youtube) -> list[dict]:
         )
         qualified.extend(result)
 
-    logger.info(f"\n✅ {len(qualified)} vídeos qualificados!")
+    n_pot = sum(1 for v in qualified if v.get("tier") == "potential")
+    n_val = sum(1 for v in qualified if v.get("tier") == "validated")
+    n_3d  = sum(1 for v in qualified if v.get("isRecent3d"))
+    logger.info(f"\n✅ Total qualificados: {len(qualified)} (🌱 Potencial: {n_pot} | 🔥 Validados: {n_val} | ≤3d total: {n_3d})")
     return qualified
 
 
@@ -93,7 +105,10 @@ def run():
         logger.error("❌ YOUTUBE_API_KEY não definida!")
         sys.exit(1)
 
-    total_terms = sum(len(v) for v in config.SEARCH_TERMS.values())
+    total_terms = (
+        sum(len(v) for v in config.SEARCH_TERMS.values())
+        + sum(len(v) for v in config.POTENTIAL_SEARCH_TERMS.values())
+    )
     est_quota = total_terms * len(config.DURATION_BUCKETS) * 100
     logger.info(f"📊 Consumo estimado de buscas: ~{est_quota} units (limite diário: 10.000)")
 
