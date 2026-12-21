@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>💪 Radar Saúde EN+ES (≤14d) — 21/12/2026 às 12:05h UTC</title>
+<style>
+  :root{--bg:#0b0c12;--surface:#151722;--surface2:#1e2130;--accent:#7c3aed;--accent2:#06b6d4;
+    --gold:#f59e0b;--text:#e2e8f0;--muted:#94a3b8;--border:#2a2e42;--green:#10b981;
+    --opp-high:#10b981;--opp-mid:#f59e0b;--opp-low:#ef4444;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6;}
+  .header{background:linear-gradient(135deg,#1e1b4b 0%,#0f172a 55%,#042f2e 100%);
+    padding:2.5rem 2rem;text-align:center;border-bottom:1px solid var(--border);}
+  .header h1{font-size:2.2rem;font-weight:800;background:linear-gradient(90deg,#a78bfa,#22d3ee);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .header p{color:var(--muted);margin-top:.4rem;font-size:.95rem;}
+  .run-date{display:inline-block;margin-top:.8rem;padding:.3rem 1rem;
+    background:rgba(0,0,0,.35);border:1px solid var(--accent);border-radius:999px;font-size:.85rem;color:#22d3ee;}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:1rem;padding:2rem;max-width:1360px;margin:0 auto;}
+  .sum-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:1.2rem;text-align:center;}
+  .sum-card .val{font-size:1.9rem;font-weight:800;color:var(--accent2);}
+  .sum-card .lbl{font-size:.78rem;color:var(--muted);margin-top:.2rem;}
+  .section{max-width:1360px;margin:0 auto;padding:1rem 2rem 2rem;}
+  .section h2{font-size:1.25rem;font-weight:700;margin-bottom:1.2rem;padding-bottom:.6rem;
+    border-bottom:2px solid var(--border);}
+  .lang-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.5rem;}
+  .lang-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem;}
+  .lang-title{font-size:1.1rem;font-weight:700;margin-bottom:.8rem;}
+  .lang-stat{display:flex;justify-content:space-between;padding:.3rem 0;border-bottom:1px solid var(--border);font-size:.85rem;}
+  .lang-stat:last-child{border-bottom:none;}
+  .lang-val{font-weight:700;color:var(--accent2);}
+  .opp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1rem;}
+  .opp-card{background:var(--surface);border-radius:14px;padding:1.4rem;position:relative;overflow:hidden;}
+  .opp-card.high{border:2px solid var(--opp-high);}
+  .opp-card.mid{border:2px solid var(--opp-mid);}
+  .opp-card.low{border:2px solid var(--opp-low);}
+  .opp-score-badge{position:absolute;top:1rem;right:1rem;width:52px;height:52px;
+    border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900;}
+  .high .opp-score-badge{background:rgba(16,185,129,.15);color:var(--opp-high);border:2px solid var(--opp-high);}
+  .mid  .opp-score-badge{background:rgba(245,158,11,.15);color:var(--opp-mid); border:2px solid var(--opp-mid);}
+  .low  .opp-score-badge{background:rgba(239,68,68,.15); color:var(--opp-low); border:2px solid var(--opp-low);}
+  .opp-niche{font-size:1.05rem;font-weight:800;margin-bottom:.3rem;padding-right:3.5rem;}
+  .opp-label{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;margin-bottom:.8rem;}
+  .high .opp-label{background:rgba(16,185,129,.15);color:var(--opp-high);}
+  .mid  .opp-label{background:rgba(245,158,11,.15);color:var(--opp-mid);}
+  .low  .opp-label{background:rgba(239,68,68,.15); color:var(--opp-low);}
+  .opp-row{display:flex;justify-content:space-between;font-size:.82rem;padding:.25rem 0;border-bottom:1px solid var(--border);}
+  .opp-row:last-child{border:none;}
+  .opp-key{color:var(--muted);}
+  .opp-val{font-weight:600;}
+  .opp-format{margin-top:.8rem;font-size:.8rem;color:var(--muted);background:var(--surface2);padding:.5rem .8rem;border-radius:8px;}
+  .opp-lang-bar{margin-top:.8rem;}
+  .opp-lang-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem;font-size:.78rem;}
+  .opp-bar-bg{flex:1;background:var(--surface2);border-radius:999px;height:6px;overflow:hidden;}
+  .opp-bar-fill{height:100%;border-radius:999px;background:var(--accent2);}
+  .niche-grid{display:flex;flex-direction:column;gap:.7rem;}
+  .niche-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:1rem 1.2rem;display:flex;align-items:flex-start;gap:1rem;transition:border-color .2s;}
+  .niche-card:hover{border-color:var(--accent);}
+  .niche-card.top{border-color:var(--gold);background:linear-gradient(135deg,#151722,#1f1a0f);}
+  .niche-rank{font-size:1.7rem;min-width:2.4rem;text-align:center;}
+  .niche-name{font-size:1rem;font-weight:700;margin-bottom:.4rem;}
+  .niche-stats{display:flex;flex-wrap:wrap;gap:.35rem;}
+  .pill{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:.18rem .6rem;font-size:.78rem;color:var(--muted);}
+  .pill.v{color:var(--accent2);border-color:var(--accent2);}
+  .pill.s{color:var(--green);border-color:var(--green);}
+  .lang-pills{display:flex;gap:.3rem;margin-top:.4rem;flex-wrap:wrap;}
+  .lang-pill{border-radius:999px;padding:.15rem .5rem;font-size:.72rem;font-weight:600;background:rgba(255,255,255,.07);}
+  .top-hint{margin-top:.4rem;font-size:.78rem;color:var(--muted);}
+  .top-hint a{color:var(--accent2);text-decoration:none;}
+  .table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;}
+  th{background:var(--surface2);padding:.75rem 1rem;text-align:left;font-weight:600;color:var(--muted);white-space:nowrap;}
+  td{padding:.7rem 1rem;border-top:1px solid var(--border);vertical-align:middle;}
+  tr:hover td{background:rgba(124,58,237,.05);}
+  .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;}
+  .spd{color:var(--green);}
+  .rk{text-align:center;font-weight:800;color:var(--accent2);font-size:1.05rem;}
+  .thumb{width:84px;height:47px;object-fit:cover;border-radius:4px;margin-right:.5rem;vertical-align:middle;}
+  .vlink{color:var(--text);text-decoration:none;display:flex;align-items:center;gap:.4rem;}
+  .vlink:hover{color:var(--accent2);}
+  .clink{color:var(--accent2);text-decoration:none;font-weight:600;}
+  .clink:hover{text-decoration:underline;}
+  .cage{font-size:.73rem;color:var(--muted);}
+  .nbadge{background:rgba(124,58,237,.15);border:1px solid var(--accent);color:#c4b5fd;border-radius:999px;padding:.13rem .55rem;font-size:.73rem;white-space:nowrap;}
+  .out-badge{border-radius:999px;padding:.15rem .55rem;font-size:.76rem;font-weight:700;background:var(--surface2);border:1px solid var(--border);white-space:nowrap;}
+  .out-badge.good{color:#f59e0b;border-color:#f59e0b;background:rgba(245,158,11,.12);}
+  .out-badge.hot{color:#10b981;border-color:#10b981;background:rgba(16,185,129,.15);}
+  .age-pill{background:rgba(6,182,212,.12);color:#22d3ee;border-radius:999px;padding:.12rem .5rem;font-size:.75rem;font-weight:600;white-space:nowrap;}
+  .tier-badge{border-radius:999px;padding:.15rem .55rem;font-size:.73rem;font-weight:700;white-space:nowrap;}
+  .tier-badge.pot{background:rgba(16,185,129,.15);border:1px solid #10b981;color:#34d399;}
+  .tier-badge.val{background:rgba(245,158,11,.15);border:1px solid #f59e0b;color:#fbbf24;}
+  .empty-box{background:var(--surface);border:1px dashed var(--border);border-radius:12px;padding:1.5rem;text-align:center;color:var(--muted);font-size:.9rem;}
+  .footer{text-align:center;padding:2rem;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);margin-top:2rem;}
+  @media(max-width:600px){.header h1{font-size:1.5rem;}.section{padding:1rem;}.thumb{display:none;}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>💪 Radar Saúde — Modelagem EN + ES → PT-BR</h1>
+  <p>Gordura Abdominal · Remédios/GLP-1 · Hipertrofia · Tendões · Saúde & Longevidade | 🇺🇸 + 🇪🇸</p>
+  <p style="font-size:.82rem">Canal ≤ 180d · Validados ≤ 14d (≥ 15K views, ≥ 800/d) · 🌱 Potencial ≤ 3d (≥ 3K views, ≥ 1K/d, ≥ 1.5x) · ≥ 8 min</p>
+  <div class="run-date">📅 21/12/2026 às 12:05h UTC</div>
+</div>
+
+<div class="summary">
+  <div class="sum-card"><div class="val" style="color:var(--green)">4</div><div class="lbl">🌱 Com Potencial (≤ 3d)</div></div>
+  <div class="sum-card"><div class="val">13</div><div class="lbl">Total encontrados (≤ 14d)</div></div>
+  <div class="sum-card"><div class="val">12</div><div class="lbl">Canais jovens (≤ 180d)</div></div>
+  <div class="sum-card"><div class="val">12</div><div class="lbl">Outliers (≥ 2x inscritos)</div></div>
+  <div class="sum-card"><div class="val">2.1M</div><div class="lbl">Views totais</div></div>
+</div>
+
+
+<div class="section">
+  <h2>🌱 Vídeos com Potencial — Lançados há ≤ 3 Dias</h2>
+  <p style="color:var(--muted);font-size:.84rem;margin-bottom:1rem">
+    Radar precoce para sair na frente: ≥ 3K views · ≥ 1K/dia · outlier ≥ 1.5x (ou já validados ≥ 15K)
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Status</th><th>Velocidade</th><th>Outlier</th><th>Views</th><th>Postado</th><th>Duração</th><th>Subnicho</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="rk">1</td>
+          <td><a href="https://youtube.com/watch?v=bejatL_WRbs" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/bejatL_WRbs/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            6 errores después del gym que destruyen tu progreso sin …
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCtQrR230CqaZMG8SO5c52tg" target="_blank" class="clink">Salud interesante NN</a>
+            <div class="cage">121d canal · 3K insc. · 🇪🇸</div></td>
+          <td><span class="tier-badge val">🔥 Já Validado</span></td>
+          <td class="num spd">⚡ 16K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 9.1x</span></td>
+          <td class="num">32K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">22m22s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">2</td>
+          <td><a href="https://youtube.com/watch?v=2UDBqray7g0" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/2UDBqray7g0/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            This FORCED My Traps To Grow (Stop Shrugging)
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCPotf9CBVgZS1LqswIVWbQA" target="_blank" class="clink">fitness ROot</a>
+            <div class="cage">160d canal · 762 insc. · 🇺🇸</div></td>
+          <td><span class="tier-badge val">🔥 Já Validado</span></td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 24.6x</span></td>
+          <td class="num">19K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">11m32s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">3</td>
+          <td><a href="https://youtube.com/watch?v=8Vunxcozdv4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/8Vunxcozdv4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Things You Do On Rest Days That Stop Your Muscles From G…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC3arMIaENhyeX7RW73cxavg" target="_blank" class="clink">Green Gains</a>
+            <div class="cage">64d canal · 7K insc. · 🇺🇸</div></td>
+          <td><span class="tier-badge val">🔥 Já Validado</span></td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge good">🔥 2.8x</span></td>
+          <td class="num">19K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">9m36s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">4</td>
+          <td><a href="https://youtube.com/watch?v=7HNhdPZxNKg" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/7HNhdPZxNKg/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            The CHEAP Soviet Wrestler Diet to Increase Testosterone …
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCvTE9aLtXf5P21Kf9jbAFCw" target="_blank" class="clink">The Old Soviet Way</a>
+            <div class="cage">16d canal · 62 insc. · 🇺🇸</div></td>
+          <td><span class="tier-badge pot">🌱 Em Decolagem</span></td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 61.2x</span></td>
+          <td class="num">4K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">23m58s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <h2>🌍 Comparativo 🇺🇸 English vs 🇪🇸 Español</h2>
+  <div class="lang-grid">
+        <div class="lang-card">
+          <div class="lang-title">English 🇺🇸</div>
+          <div class="lang-stat"><span>Views totais</span><span class="lang-val">985K</span></div>
+          <div class="lang-stat"><span>Vídeos frescos (≤ 14d)</span><span class="lang-val">7</span></div>
+          <div class="lang-stat"><span>Canais únicos</span><span class="lang-val">6</span></div>
+          <div class="lang-stat"><span>% das views totais</span><span class="lang-val">47%</span></div>
+        </div>
+        <div class="lang-card">
+          <div class="lang-title">Español 🇪🇸</div>
+          <div class="lang-stat"><span>Views totais</span><span class="lang-val">1.1M</span></div>
+          <div class="lang-stat"><span>Vídeos frescos (≤ 14d)</span><span class="lang-val">6</span></div>
+          <div class="lang-stat"><span>Canais únicos</span><span class="lang-val">6</span></div>
+          <div class="lang-stat"><span>% das views totais</span><span class="lang-val">53%</span></div>
+        </div></div>
+</div>
+
+
+<div class="section">
+  <h2>🚀 Top Outliers — Temas Validados em Canais Pequenos (Views ÷ Inscritos ≥ 1.5x)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Outlier</th><th>Views</th><th>Velocidade</th><th>Idade</th><th>Subnicho</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="rk">1</td>
+          <td><a href="https://youtube.com/watch?v=CJJSktxplXQ" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/CJJSktxplXQ/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            ¿Por Qué No Pierdes Grasa Abdominal? 5 Factores que REALME…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC2Jd4M6BW8y5MTUwlHdWCKw" target="_blank" class="clink">Mudasir Craft</a>
+            <div class="cage">153d de vida · 74 inscritos · 🇪🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 2567.2x</span></td>
+          <td class="num">190K</td>
+          <td class="num spd">⚡ 24K/dia</td>
+          <td><span class="age-pill">8d atrás</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">2</td>
+          <td><a href="https://youtube.com/watch?v=sOkhrqrHwrw" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/sOkhrqrHwrw/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            What Black Coffee on an Empty Stomach Does to Your Liver &…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCrxb5eQ4bz_vvzhuBNuhA-A" target="_blank" class="clink">Body Blueprint</a>
+            <div class="cage">19d de vida · 660 inscritos · 🇺🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 283.9x</span></td>
+          <td class="num">187K</td>
+          <td class="num spd">⚡ 23K/dia</td>
+          <td><span class="age-pill">8d atrás</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">3</td>
+          <td><a href="https://youtube.com/watch?v=7HNhdPZxNKg" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/7HNhdPZxNKg/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            The CHEAP Soviet Wrestler Diet to Increase Testosterone & …
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCvTE9aLtXf5P21Kf9jbAFCw" target="_blank" class="clink">The Old Soviet Way</a>
+            <div class="cage">16d de vida · 62 inscritos · 🇺🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 61.2x</span></td>
+          <td class="num">4K</td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">4</td>
+          <td><a href="https://youtube.com/watch?v=kix9qiYU3f4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/kix9qiYU3f4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Es aburrido, pero es lo único que funciona para la BARRIGA…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC6cLWfqJK6hEMFwo8GHnAzg" target="_blank" class="clink">Daniel</a>
+            <div class="cage">158d de vida · 14K inscritos · 🇪🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 59.1x</span></td>
+          <td class="num">810K</td>
+          <td class="num spd">⚡ 135K/dia</td>
+          <td><span class="age-pill">6d atrás</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">5</td>
+          <td><a href="https://youtube.com/watch?v=2UDBqray7g0" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/2UDBqray7g0/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            This FORCED My Traps To Grow (Stop Shrugging)
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCPotf9CBVgZS1LqswIVWbQA" target="_blank" class="clink">fitness ROot</a>
+            <div class="cage">160d de vida · 762 inscritos · 🇺🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 24.6x</span></td>
+          <td class="num">19K</td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">6</td>
+          <td><a href="https://youtube.com/watch?v=POhYZpUudq8" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/POhYZpUudq8/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Japanese Nobel Prize Winner REVEALED: The Fastest Way to L…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCDqi2Nah7ZC3s-VB-uKXVgQ" target="_blank" class="clink">Dr. Devin Senior Health</a>
+            <div class="cage">67d de vida · 26K inscritos · 🇺🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 24.5x</span></td>
+          <td class="num">648K</td>
+          <td class="num spd">⚡ 54K/dia</td>
+          <td><span class="age-pill">12d atrás</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">7</td>
+          <td><a href="https://youtube.com/watch?v=W54prb4hDgk" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/W54prb4hDgk/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Efectos secundarios de Ozempic, Wegovy y Mounjaro: qué hac…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCvwPKehphgXC0GvJ-4Ywzyw" target="_blank" class="clink">Dr Andrey Ceballos l Obesidad y Metabolismo </a>
+            <div class="cage">68d de vida · 3K inscritos · 🇪🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 17.6x</span></td>
+          <td class="num">47K</td>
+          <td class="num spd">⚡ 7K/dia</td>
+          <td><span class="age-pill">7d atrás</span></td>
+          <td><span class="nbadge">Remédios, GLP-1 & Suplementos</span></td>
+        </tr>
+        <tr>
+          <td class="rk">8</td>
+          <td><a href="https://youtube.com/watch?v=pftLbDkjZv4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/pftLbDkjZv4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Tai Chi para Adelgazar 🔥 Reto 15 Días – Día 1 | Quema Gras…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCX3SD0lGlJTeB5sldbycL2g" target="_blank" class="clink">Tai Chi para la Salud</a>
+            <div class="cage">25d de vida · 1K inscritos · 🇪🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 12.8x</span></td>
+          <td class="num">16K</td>
+          <td class="num spd">⚡ 1K/dia</td>
+          <td><span class="age-pill">11d atrás</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">9</td>
+          <td><a href="https://youtube.com/watch?v=NHH0wswCld0" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/NHH0wswCld0/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Dos Principiantes en el Gimnasio, Pesos Diferentes y el Mi…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCc2kG43wMxrasCoTvpYSSuA" target="_blank" class="clink">NEWFUERZA</a>
+            <div class="cage">76d de vida · 3K inscritos · 🇪🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 9.9x</span></td>
+          <td class="num">29K</td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td><span class="age-pill">12d atrás</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">10</td>
+          <td><a href="https://youtube.com/watch?v=bejatL_WRbs" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/bejatL_WRbs/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            6 errores después del gym que destruyen tu progreso sin qu…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCtQrR230CqaZMG8SO5c52tg" target="_blank" class="clink">Salud interesante NN</a>
+            <div class="cage">121d de vida · 3K inscritos · 🇪🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 9.1x</span></td>
+          <td class="num">32K</td>
+          <td class="num spd">⚡ 16K/dia</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">11</td>
+          <td><a href="https://youtube.com/watch?v=6PuERU00f40" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/6PuERU00f40/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            The Best & Worst TRICEPS Exercises (Ranked Using Science)
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC3arMIaENhyeX7RW73cxavg" target="_blank" class="clink">Green Gains</a>
+            <div class="cage">64d de vida · 7K inscritos · 🇺🇸</div></td>
+          <td class="num"><span class="out-badge hot">🚀 5.7x</span></td>
+          <td class="num">38K</td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td><span class="age-pill">4d atrás</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">12</td>
+          <td><a href="https://youtube.com/watch?v=8Vunxcozdv4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/8Vunxcozdv4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Things You Do On Rest Days That Stop Your Muscles From Gro…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC3arMIaENhyeX7RW73cxavg" target="_blank" class="clink">Green Gains</a>
+            <div class="cage">64d de vida · 7K inscritos · 🇺🇸</div></td>
+          <td class="num"><span class="out-badge good">🔥 2.8x</span></td>
+          <td class="num">19K</td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <h2>🎯 Oportunidades para Modelar em PT-BR</h2>
+  <div class="opp-grid">
+        <div class="opp-card mid">
+          <div class="opp-score-badge">69</div>
+          <div class="opp-niche">🔥 Emagrecimento & Gordura Abdominal</div>
+          <span class="opp-label">🟡 OPORTUNIDADE MÉDIA</span>
+          <div class="opp-row"><span class="opp-key">👁 Views totais</span><span class="opp-val">1.9M</span></div>
+          <div class="opp-row"><span class="opp-key">📹 Vídeos (≤ 14d)</span><span class="opp-val">6</span></div>
+          <div class="opp-row"><span class="opp-key">📢 Canais jovens</span><span class="opp-val">6</span></div>
+          <div class="opp-row"><span class="opp-key">⚡ Velocidade média</span><span class="opp-val">41K/dia</span></div>
+          <div class="opp-row"><span class="opp-key">🤖 Compat. dark</span><span class="opp-val">97/100</span></div>
+          <div class="opp-format">🎬 Formato sugerido: Animação 3D do corpo + mecanismo da queima de gordura + narração científica</div>
+          <div class="opp-format" style="margin-top:.4rem">⚡ Mais rápido: <a href="https://youtube.com/watch?v=kix9qiYU3f4" target="_blank" style="color:var(--accent2)">Es aburrido, pero es lo único que funciona para …</a></div>
+          <div class="opp-lang-bar">
+            <div class="opp-lang-row">
+              <span style="width:90px">🇺🇸 English</span>
+              <div class="opp-bar-bg"><div class="opp-bar-fill" style="width:89%"></div></div>
+              <span style="width:55px;text-align:right">907K</span>
+            </div>
+            <div class="opp-lang-row">
+              <span style="width:90px">🇪🇸 Español</span>
+              <div class="opp-bar-bg"><div class="opp-bar-fill" style="width:100%"></div></div>
+              <span style="width:55px;text-align:right">1.0M</span>
+            </div></div>
+        </div>
+        <div class="opp-card mid">
+          <div class="opp-score-badge">68</div>
+          <div class="opp-niche">💊 Remédios, GLP-1 & Suplementos</div>
+          <span class="opp-label">🟡 OPORTUNIDADE MÉDIA</span>
+          <div class="opp-row"><span class="opp-key">👁 Views totais</span><span class="opp-val">47K</span></div>
+          <div class="opp-row"><span class="opp-key">📹 Vídeos (≤ 14d)</span><span class="opp-val">1</span></div>
+          <div class="opp-row"><span class="opp-key">📢 Canais jovens</span><span class="opp-val">1</span></div>
+          <div class="opp-row"><span class="opp-key">⚡ Velocidade média</span><span class="opp-val">7K/dia</span></div>
+          <div class="opp-row"><span class="opp-key">🤖 Compat. dark</span><span class="opp-val">96/100</span></div>
+          <div class="opp-format">🎬 Formato sugerido: Comparativos visuais + gráficos de estudo + alertas/mecanismo de ação narrado</div>
+          <div class="opp-format" style="margin-top:.4rem">⚡ Mais rápido: <a href="https://youtube.com/watch?v=W54prb4hDgk" target="_blank" style="color:var(--accent2)">Efectos secundarios de Ozempic, Wegovy y Mounjar…</a></div>
+          <div class="opp-lang-bar">
+            <div class="opp-lang-row">
+              <span style="width:90px">🇺🇸 English</span>
+              <div class="opp-bar-bg"><div class="opp-bar-fill" style="width:0%"></div></div>
+              <span style="width:55px;text-align:right">0</span>
+            </div>
+            <div class="opp-lang-row">
+              <span style="width:90px">🇪🇸 Español</span>
+              <div class="opp-bar-bg"><div class="opp-bar-fill" style="width:100%"></div></div>
+              <span style="width:55px;text-align:right">47K</span>
+            </div></div>
+        </div>
+        <div class="opp-card mid">
+          <div class="opp-score-badge">65</div>
+          <div class="opp-niche">💪 Hipertrofia & Massa Muscular</div>
+          <span class="opp-label">🟡 OPORTUNIDADE MÉDIA</span>
+          <div class="opp-row"><span class="opp-key">👁 Views totais</span><span class="opp-val">139K</span></div>
+          <div class="opp-row"><span class="opp-key">📹 Vídeos (≤ 14d)</span><span class="opp-val">6</span></div>
+          <div class="opp-row"><span class="opp-key">📢 Canais jovens</span><span class="opp-val">5</span></div>
+          <div class="opp-row"><span class="opp-key">⚡ Velocidade média</span><span class="opp-val">8K/dia</span></div>
+          <div class="opp-row"><span class="opp-key">🤖 Compat. dark</span><span class="opp-val">94/100</span></div>
+          <div class="opp-format">🎬 Formato sugerido: Anatomia muscular animada + biomecânica + estudos de hipertrofia narrados</div>
+          <div class="opp-format" style="margin-top:.4rem">⚡ Mais rápido: <a href="https://youtube.com/watch?v=bejatL_WRbs" target="_blank" style="color:var(--accent2)">6 errores después del gym que destruyen tu progr…</a></div>
+          <div class="opp-lang-bar">
+            <div class="opp-lang-row">
+              <span style="width:90px">🇺🇸 English</span>
+              <div class="opp-bar-bg"><div class="opp-bar-fill" style="width:100%"></div></div>
+              <span style="width:55px;text-align:right">79K</span>
+            </div>
+            <div class="opp-lang-row">
+              <span style="width:90px">🇪🇸 Español</span>
+              <div class="opp-bar-bg"><div class="opp-bar-fill" style="width:77%"></div></div>
+              <span style="width:55px;text-align:right">60K</span>
+            </div></div>
+        </div></div>
+</div>
+
+<div class="section">
+  <h2>📊 Ranking por Subnicho</h2>
+  <div class="niche-grid">
+        <div class="niche-card top">
+          <div class="niche-rank">🥇</div>
+          <div class="niche-info">
+            <div class="niche-name">🔥 Emagrecimento & Gordura Abdominal <small style="color:var(--muted);font-weight:400;font-size:.75rem">— opp. 69/100</small></div>
+            <div class="niche-stats">
+              <span class="pill v">👁 1.9M</span>
+              <span class="pill">📹 6 vídeos</span>
+              <span class="pill">📢 6 canais</span>
+              <span class="pill s">⚡ 41K/dia</span>
+            </div>
+            <div class="lang-pills"><span class="lang-pill">🇺🇸 907K views</span><span class="lang-pill">🇪🇸 1.0M views</span></div>
+            <div class="top-hint">⚡ <a href="https://youtube.com/watch?v=kix9qiYU3f4" target="_blank">Es aburrido, pero es lo único que funciona para la BARRIGA despué…</a></div>
+          </div>
+        </div>
+        <div class="niche-card top">
+          <div class="niche-rank">🥈</div>
+          <div class="niche-info">
+            <div class="niche-name">💪 Hipertrofia & Massa Muscular <small style="color:var(--muted);font-weight:400;font-size:.75rem">— opp. 65/100</small></div>
+            <div class="niche-stats">
+              <span class="pill v">👁 139K</span>
+              <span class="pill">📹 6 vídeos</span>
+              <span class="pill">📢 5 canais</span>
+              <span class="pill s">⚡ 8K/dia</span>
+            </div>
+            <div class="lang-pills"><span class="lang-pill">🇺🇸 79K views</span><span class="lang-pill">🇪🇸 60K views</span></div>
+            <div class="top-hint">⚡ <a href="https://youtube.com/watch?v=bejatL_WRbs" target="_blank">6 errores después del gym que destruyen tu progreso sin que te de…</a></div>
+          </div>
+        </div>
+        <div class="niche-card top">
+          <div class="niche-rank">🥉</div>
+          <div class="niche-info">
+            <div class="niche-name">💊 Remédios, GLP-1 & Suplementos <small style="color:var(--muted);font-weight:400;font-size:.75rem">— opp. 68/100</small></div>
+            <div class="niche-stats">
+              <span class="pill v">👁 47K</span>
+              <span class="pill">📹 1 vídeos</span>
+              <span class="pill">📢 1 canais</span>
+              <span class="pill s">⚡ 7K/dia</span>
+            </div>
+            <div class="lang-pills"><span class="lang-pill">🇪🇸 47K views</span></div>
+            <div class="top-hint">⚡ <a href="https://youtube.com/watch?v=W54prb4hDgk" target="_blank">Efectos secundarios de Ozempic, Wegovy y Mounjaro: qué hacer…</a></div>
+          </div>
+        </div></div>
+</div>
+
+<div class="section">
+  <h2>📢 Top 30 Canais Jovens (ordenado por velocidade)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Canal</th><th>Vídeos</th><th>Views totais</th><th>Velocidade média</th><th>Maior Outlier</th><th>Subnicho</th><th>Inscritos</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="rk">1</td>
+          <td><a href="https://youtube.com/channel/UC6cLWfqJK6hEMFwo8GHnAzg" target="_blank" class="clink">Daniel</a>
+            <div class="cage">158 dias de vida · 🇪🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">810K</td>
+          <td class="num spd">⚡ 135K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 59.1x</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+          <td class="num">14K</td>
+        </tr>
+        <tr>
+          <td class="rk">2</td>
+          <td><a href="https://youtube.com/channel/UCDqi2Nah7ZC3s-VB-uKXVgQ" target="_blank" class="clink">Dr. Devin Senior Health</a>
+            <div class="cage">67 dias de vida · 🇺🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">648K</td>
+          <td class="num spd">⚡ 54K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 24.5x</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+          <td class="num">26K</td>
+        </tr>
+        <tr>
+          <td class="rk">3</td>
+          <td><a href="https://youtube.com/channel/UC2Jd4M6BW8y5MTUwlHdWCKw" target="_blank" class="clink">Mudasir Craft</a>
+            <div class="cage">153 dias de vida · 🇪🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">190K</td>
+          <td class="num spd">⚡ 24K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 2567.2x</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+          <td class="num">74</td>
+        </tr>
+        <tr>
+          <td class="rk">4</td>
+          <td><a href="https://youtube.com/channel/UCrxb5eQ4bz_vvzhuBNuhA-A" target="_blank" class="clink">Body Blueprint</a>
+            <div class="cage">19 dias de vida · 🇺🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">187K</td>
+          <td class="num spd">⚡ 23K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 283.9x</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+          <td class="num">660</td>
+        </tr>
+        <tr>
+          <td class="rk">5</td>
+          <td><a href="https://youtube.com/channel/UCtQrR230CqaZMG8SO5c52tg" target="_blank" class="clink">Salud interesante NN</a>
+            <div class="cage">121 dias de vida · 🇪🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">32K</td>
+          <td class="num spd">⚡ 16K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 9.1x</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+          <td class="num">3K</td>
+        </tr>
+        <tr>
+          <td class="rk">6</td>
+          <td><a href="https://youtube.com/channel/UCPotf9CBVgZS1LqswIVWbQA" target="_blank" class="clink">fitness ROot</a>
+            <div class="cage">160 dias de vida · 🇺🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">19K</td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 24.6x</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+          <td class="num">762</td>
+        </tr>
+        <tr>
+          <td class="rk">7</td>
+          <td><a href="https://youtube.com/channel/UC3arMIaENhyeX7RW73cxavg" target="_blank" class="clink">Green Gains</a>
+            <div class="cage">64 dias de vida · 🇺🇸</div></td>
+          <td class="num">2</td>
+          <td class="num">56K</td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 5.7x</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+          <td class="num">7K</td>
+        </tr>
+        <tr>
+          <td class="rk">8</td>
+          <td><a href="https://youtube.com/channel/UCLHBb6YJWElf39xWmS77K0A" target="_blank" class="clink">The Rep Theory </a>
+            <div class="cage">82 dias de vida · 🇺🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">72K</td>
+          <td class="num spd">⚡ 7K/dia</td>
+          <td class="num"><span class="out-badge">0.8x</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+          <td class="num">84K</td>
+        </tr>
+        <tr>
+          <td class="rk">9</td>
+          <td><a href="https://youtube.com/channel/UCvwPKehphgXC0GvJ-4Ywzyw" target="_blank" class="clink">Dr Andrey Ceballos l Obesidad y Metabolismo </a>
+            <div class="cage">68 dias de vida · 🇪🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">47K</td>
+          <td class="num spd">⚡ 7K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 17.6x</span></td>
+          <td><span class="nbadge">Remédios, GLP-1 & Suplementos</span></td>
+          <td class="num">3K</td>
+        </tr>
+        <tr>
+          <td class="rk">10</td>
+          <td><a href="https://youtube.com/channel/UCc2kG43wMxrasCoTvpYSSuA" target="_blank" class="clink">NEWFUERZA</a>
+            <div class="cage">76 dias de vida · 🇪🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">29K</td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 9.9x</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+          <td class="num">3K</td>
+        </tr>
+        <tr>
+          <td class="rk">11</td>
+          <td><a href="https://youtube.com/channel/UCvTE9aLtXf5P21Kf9jbAFCw" target="_blank" class="clink">The Old Soviet Way</a>
+            <div class="cage">16 dias de vida · 🇺🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">4K</td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 61.2x</span></td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+          <td class="num">62</td>
+        </tr>
+        <tr>
+          <td class="rk">12</td>
+          <td><a href="https://youtube.com/channel/UCX3SD0lGlJTeB5sldbycL2g" target="_blank" class="clink">Tai Chi para la Salud</a>
+            <div class="cage">25 dias de vida · 🇪🇸</div></td>
+          <td class="num">1</td>
+          <td class="num">16K</td>
+          <td class="num spd">⚡ 1K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 12.8x</span></td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+          <td class="num">1K</td>
+        </tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <h2>⚡ Top 150 Vídeos Mais Rápidos (≤ 14 dias · ≥ 8 min)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Velocidade</th><th>Outlier</th><th>Views</th><th>Postado</th><th>Duração</th><th>Subnicho</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="rk">1</td>
+          <td><a href="https://youtube.com/watch?v=kix9qiYU3f4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/kix9qiYU3f4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Es aburrido, pero es lo único que funciona para la BARRI…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC6cLWfqJK6hEMFwo8GHnAzg" target="_blank" class="clink">Daniel</a>
+            <div class="cage">158d de canal · 🇪🇸</div></td>
+          <td class="num spd">⚡ 135K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 59.1x</span></td>
+          <td class="num">810K</td>
+          <td><span class="age-pill">6d atrás</span></td>
+          <td class="num">13m46s</td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">2</td>
+          <td><a href="https://youtube.com/watch?v=POhYZpUudq8" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/POhYZpUudq8/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Japanese Nobel Prize Winner REVEALED: The Fastest Way to…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCDqi2Nah7ZC3s-VB-uKXVgQ" target="_blank" class="clink">Dr. Devin Senior Health</a>
+            <div class="cage">67d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 54K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 24.5x</span></td>
+          <td class="num">648K</td>
+          <td><span class="age-pill">12d atrás</span></td>
+          <td class="num">27m21s</td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">3</td>
+          <td><a href="https://youtube.com/watch?v=CJJSktxplXQ" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/CJJSktxplXQ/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            ¿Por Qué No Pierdes Grasa Abdominal? 5 Factores que REAL…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC2Jd4M6BW8y5MTUwlHdWCKw" target="_blank" class="clink">Mudasir Craft</a>
+            <div class="cage">153d de canal · 🇪🇸</div></td>
+          <td class="num spd">⚡ 24K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 2567.2x</span></td>
+          <td class="num">190K</td>
+          <td><span class="age-pill">8d atrás</span></td>
+          <td class="num">17m43s</td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">4</td>
+          <td><a href="https://youtube.com/watch?v=sOkhrqrHwrw" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/sOkhrqrHwrw/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            What Black Coffee on an Empty Stomach Does to Your Liver…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCrxb5eQ4bz_vvzhuBNuhA-A" target="_blank" class="clink">Body Blueprint</a>
+            <div class="cage">19d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 23K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 283.9x</span></td>
+          <td class="num">187K</td>
+          <td><span class="age-pill">8d atrás</span></td>
+          <td class="num">11m50s</td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">5</td>
+          <td><a href="https://youtube.com/watch?v=bejatL_WRbs" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/bejatL_WRbs/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            6 errores después del gym que destruyen tu progreso sin …
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCtQrR230CqaZMG8SO5c52tg" target="_blank" class="clink">Salud interesante NN</a>
+            <div class="cage">121d de canal · 🇪🇸</div></td>
+          <td class="num spd">⚡ 16K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 9.1x</span></td>
+          <td class="num">32K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">22m22s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">6</td>
+          <td><a href="https://youtube.com/watch?v=6PuERU00f40" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/6PuERU00f40/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            The Best & Worst TRICEPS Exercises (Ranked Using Science…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC3arMIaENhyeX7RW73cxavg" target="_blank" class="clink">Green Gains</a>
+            <div class="cage">64d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 5.7x</span></td>
+          <td class="num">38K</td>
+          <td><span class="age-pill">4d atrás</span></td>
+          <td class="num">11m56s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">7</td>
+          <td><a href="https://youtube.com/watch?v=2UDBqray7g0" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/2UDBqray7g0/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            This FORCED My Traps To Grow (Stop Shrugging)
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCPotf9CBVgZS1LqswIVWbQA" target="_blank" class="clink">fitness ROot</a>
+            <div class="cage">160d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 24.6x</span></td>
+          <td class="num">19K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">11m32s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">8</td>
+          <td><a href="https://youtube.com/watch?v=8Vunxcozdv4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/8Vunxcozdv4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Things You Do On Rest Days That Stop Your Muscles From G…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UC3arMIaENhyeX7RW73cxavg" target="_blank" class="clink">Green Gains</a>
+            <div class="cage">64d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 9K/dia</td>
+          <td class="num"><span class="out-badge good">🔥 2.8x</span></td>
+          <td class="num">19K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">9m36s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">9</td>
+          <td><a href="https://youtube.com/watch?v=PfAyYfZCZ2g" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/PfAyYfZCZ2g/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            The Fastest Method to Reduce Visceral Fat by Christmas (…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCLHBb6YJWElf39xWmS77K0A" target="_blank" class="clink">The Rep Theory </a>
+            <div class="cage">82d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 7K/dia</td>
+          <td class="num"><span class="out-badge">0.8x</span></td>
+          <td class="num">72K</td>
+          <td><span class="age-pill">10d atrás</span></td>
+          <td class="num">8m08s</td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr>
+        <tr>
+          <td class="rk">10</td>
+          <td><a href="https://youtube.com/watch?v=W54prb4hDgk" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/W54prb4hDgk/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Efectos secundarios de Ozempic, Wegovy y Mounjaro: qué h…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCvwPKehphgXC0GvJ-4Ywzyw" target="_blank" class="clink">Dr Andrey Ceballos l Obesidad y Metabolismo </a>
+            <div class="cage">68d de canal · 🇪🇸</div></td>
+          <td class="num spd">⚡ 7K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 17.6x</span></td>
+          <td class="num">47K</td>
+          <td><span class="age-pill">7d atrás</span></td>
+          <td class="num">18m02s</td>
+          <td><span class="nbadge">Remédios, GLP-1 & Suplementos</span></td>
+        </tr>
+        <tr>
+          <td class="rk">11</td>
+          <td><a href="https://youtube.com/watch?v=NHH0wswCld0" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/NHH0wswCld0/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Dos Principiantes en el Gimnasio, Pesos Diferentes y el …
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCc2kG43wMxrasCoTvpYSSuA" target="_blank" class="clink">NEWFUERZA</a>
+            <div class="cage">76d de canal · 🇪🇸</div></td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 9.9x</span></td>
+          <td class="num">29K</td>
+          <td><span class="age-pill">12d atrás</span></td>
+          <td class="num">11m59s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">12</td>
+          <td><a href="https://youtube.com/watch?v=7HNhdPZxNKg" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/7HNhdPZxNKg/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            The CHEAP Soviet Wrestler Diet to Increase Testosterone …
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCvTE9aLtXf5P21Kf9jbAFCw" target="_blank" class="clink">The Old Soviet Way</a>
+            <div class="cage">16d de canal · 🇺🇸</div></td>
+          <td class="num spd">⚡ 2K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 61.2x</span></td>
+          <td class="num">4K</td>
+          <td><span class="age-pill">2d atrás</span></td>
+          <td class="num">23m58s</td>
+          <td><span class="nbadge">Hipertrofia & Massa Muscular</span></td>
+        </tr>
+        <tr>
+          <td class="rk">13</td>
+          <td><a href="https://youtube.com/watch?v=pftLbDkjZv4" target="_blank" class="vlink">
+            <img src="https://i.ytimg.com/vi/pftLbDkjZv4/mqdefault.jpg" class="thumb" onerror="this.style.display='none'">
+            Tai Chi para Adelgazar 🔥 Reto 15 Días – Día 1 | Quema Gr…
+          </a></td>
+          <td><a href="https://youtube.com/channel/UCX3SD0lGlJTeB5sldbycL2g" target="_blank" class="clink">Tai Chi para la Salud</a>
+            <div class="cage">25d de canal · 🇪🇸</div></td>
+          <td class="num spd">⚡ 1K/dia</td>
+          <td class="num"><span class="out-badge hot">🚀 12.8x</span></td>
+          <td class="num">16K</td>
+          <td><span class="age-pill">11d atrás</span></td>
+          <td class="num">21m30s</td>
+          <td><span class="nbadge">Emagrecimento & Gordura Abdominal</span></td>
+        </tr></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer">
+  Viral Finder Saúde · YouTube Data API v3 · Canal ≤ 180d · Potencial ≤ 3d (≥3k, ≥1k/d, ≥1.5x) · Validados ≤ 14d (≥15k, ≥800/d) · EN + ES
+</div>
+</body>
+</html>
