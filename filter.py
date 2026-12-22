@@ -8,17 +8,10 @@ import re
 import logging
 from datetime import datetime
 import config
+import editorial
 
 logger = logging.getLogger(__name__)
 
-YOUTUBE_CATEGORIES = {
-    "1":  "Filme & Animação", "2": "Automóveis", "10": "Música",
-    "15": "Animais de Estimação", "17": "Esportes", "19": "Viagem & Eventos",
-    "20": "Games", "22": "Pessoas & Blogs", "23": "Comédia",
-    "24": "Entretenimento", "25": "Notícias & Política",
-    "26": "Profissões & Tutoriais", "27": "Educação",
-    "28": "Ciência & Tecnologia",
-}
 
 LANG_LABEL = {"en": "English 🇺🇸", "es": "Español 🇪🇸"}
 
@@ -33,7 +26,7 @@ NON_TARGET_TEXT_RE = re.compile(
 )
 OTHER_LANG_HINT_RE = re.compile(
     r"\b(yang|untuk|dari|dengan|adalah|cara membuat|begini|rahasia|"
-    r"não|você|voce|emagrecer|barriga|saúde|tendões|hipertrofia|remédio|remedio)\b",
+    r"não|você|voce|emagrecer|saúde|tendões|hipertrofia|remédio|remedio)\b",
     re.I,
 )
 
@@ -132,26 +125,6 @@ def classify_video_tier(views: int, vpd: float, published_at: str,
     return None
 
 
-def classify_dark_niche(stat: dict, search_term: str) -> str:
-    """Classifica o vídeo nos subnichos configurados; usa categoria do YT como fallback."""
-    tags = " ".join(stat.get("tags", []))
-    haystack = f"{stat.get('title', '')} {tags} {search_term}".lower()
-
-    best_niche = None
-    best_hits = 0
-    for niche_name, keywords in config.DARK_SUBNICHES:
-        hits = sum(1 for kw in keywords if kw in haystack)
-        if hits > best_hits:
-            best_hits = hits
-            best_niche = niche_name
-
-    if best_niche:
-        return best_niche
-
-    cat = stat.get("categoryId", "")
-    return YOUTUBE_CATEGORIES.get(cat, "Saúde, Hormônios & Longevidade")
-
-
 def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
                   search_term: str, lang: str = "en") -> list[dict]:
     qualified = []
@@ -202,7 +175,9 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
         if detected_lang is None:
             continue
 
-        niche = classify_dark_niche(stat, search_term)
+        profile = editorial.evaluate(stat["title"], stat.get("description", ""))
+        if not profile:
+            continue
         age_days = video_age_days(stat["publishedAt"])
 
         qualified.append({
@@ -225,7 +200,7 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
             "channelUrl":      f"https://youtube.com/channel/{cid}",
             "channelCreated":  ch["createdAt"],
             "subscriberCount": ch["subscriberCount"],
-            "niche":           niche,
+            **profile,
             "searchTerm":      search_term,
             "language":        detected_lang,
             "languageLabel":   LANG_LABEL.get(detected_lang, detected_lang),
