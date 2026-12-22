@@ -15,6 +15,10 @@ class YouTubeAPIError(RuntimeError):
     """Erro crítico da YouTube API (ex: cota esgotada ou chave inválida)."""
 
 
+class SearchQuotaError(YouTubeAPIError):
+    """Limite de consultas atingido."""
+
+
 def _check_fatal_http_error(err: HttpError, context: str):
     reason = ""
     try:
@@ -25,8 +29,9 @@ def _check_fatal_http_error(err: HttpError, context: str):
     except Exception:
         pass
 
-    if reason in {"quotaExceeded", "dailyLimitExceeded", "keyInvalid", "accessNotConfigured"} or err.resp.status == 403:
-        raise YouTubeAPIError(f"Erro fatal na YouTube API ({context}) [{reason or err.resp.status}]: {err}")
+    if err.resp.status == 429 or reason in {"quotaExceeded", "dailyLimitExceeded"}:
+        raise SearchQuotaError(f"Limite do YouTube atingido em {context}") from None
+    raise YouTubeAPIError(f"Falha em {context} (HTTP {err.resp.status}, {reason})") from None
 
 
 def get_youtube_client():
@@ -64,8 +69,7 @@ def search_recent_videos(youtube, query: str, published_after: str,
         ]
     except HttpError as e:
         _check_fatal_http_error(e, f"search '{query}' [{lang}/{video_duration}]")
-        logger.error(f"Erro na busca '{query}' [{lang}/{video_duration}]: {e}")
-        return []
+
 
 
 def get_video_stats(youtube, video_ids: list[str]) -> dict[str, dict]:
@@ -101,7 +105,7 @@ def get_video_stats(youtube, video_ids: list[str]) -> dict[str, dict]:
                 }
         except HttpError as e:
             _check_fatal_http_error(e, "videos.list")
-            logger.error(f"Erro ao buscar stats: {e}")
+
         time.sleep(0.1)
     return stats
 
@@ -132,6 +136,6 @@ def get_channel_details(youtube, channel_ids: list[str]) -> dict[str, dict]:
                 }
         except HttpError as e:
             _check_fatal_http_error(e, "channels.list")
-            logger.error(f"Erro ao buscar canais: {e}")
+
         time.sleep(0.1)
     return details
