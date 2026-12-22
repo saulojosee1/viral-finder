@@ -1,56 +1,33 @@
-# 🔥 Viral Finder
+# Viral Finder · Emagrecimento 50+
 
-Robô que descobre canais e vídeos virais no YouTube.
+Busca vídeos em inglês e espanhol para orientar pautas em português. Os temas abaixo são prioridades editoriais. O relatório diário mostra quais deles ganharam tração na amostra de canais jovens.
 
-## Critérios
-
-| Critério | Regra |
+| Subnicho | Pergunta para o roteiro |
 |---|---|
-| Idade do canal | ≤ 90 dias desde a criação |
-| Views mínimas | ≥ 100.000 views por vídeo |
-| Velocidade | ≥ 10.000 views/dia (janela de 14 dias) |
-| Excluído | GTA 6 e variações |
-| Frequência | 2× por semana (terça e sexta, 08h BRT) |
+| Emagrecimento e manutenção | O que ajudou as pessoas a manter o peso depois de um ano? |
+| Gordura abdominal e visceral | O que uma mudança na medida da cintura revela? |
+| Peso na menopausa | O que muda na distribuição de gordura nessa fase? |
+| Alimentação e saciedade | Como comparar a saciedade de dois cafés da manhã com diferentes teores de fibra? |
+| Caminhada e movimento | Qual foi a frequência de caminhada estudada e como encaixá-la na semana? |
+| Sono e apetite | O estudo mediu fome, consumo de alimentos ou peso? |
+| Preservação muscular | Como distinguir perda de gordura e perda de massa magra depois dos 60? |
+| Saúde metabólica | Como interpretar glicemia, resistência à insulina e gordura no fígado após os 50? |
 
-## Como usar
+## Triagem
 
-### Rodar localmente
-```bash
-# 1. Instalar dependências
-pip install -r requirements.txt
+O título precisa indicar peso ou gordura corporal. A exceção é saúde metabólica com sinal etário. Hipertrofia, ganho muscular e alguns formatos de desafio ficam de fora. A consulta e as tags não contam como evidência de tema.
 
-# 2. Definir a chave da API
-export YOUTUBE_API_KEY="sua_chave_aqui"
+O radar precoce e a lista de pautas priorizam, nesta ordem, foco em peso, indicação de 50+, menção científica e visualizações por dia. O título e os primeiros 350 caracteres da descrição fornecem os dois sinais intermediários. A afinidade média do subnicho soma até 60, 25 e 15 pontos pelos três primeiros critérios. São heurísticas editoriais. Um vídeo pode ser relevante mesmo sem idade explícita.
 
-# 3. Rodar
-python main.py
+Antes de produzir, localize o estudo original. Confira idade e perfil dos participantes, comparação, duração, efeito observado e limitações. Traduza o resultado em um exemplo cotidiano e explique até onde a evidência permite generalizar.
 
-# 4. Abrir o relatório
-open reports/index.html
-```
+## Critérios e execução
 
-### GitHub Actions (automático)
-1. Faça fork/clone deste repositório no GitHub
-2. Vá em **Settings → Secrets and variables → Actions → New repository secret**
-3. Nome: `YOUTUBE_API_KEY`, Valor: sua chave
-4. Habilite o GitHub Pages em **Settings → Pages → Source: GitHub Actions**
-5. O robô roda automaticamente toda terça e sexta!
-6. Para rodar agora: **Actions → 🔥 Viral Finder → Run workflow**
+- Canal de até 180 dias e vídeo de pelo menos 8 minutos.
+- Validados em até 14 dias com 15 mil visualizações e 800 por dia, no mínimo.
+- Potencial em até 3 dias com 3 mil visualizações, mil por dia e pelo menos 1,5 vez o número de inscritos. Com zero inscritos a razão é dispensada. Com inscritos ocultos são necessárias 5 mil visualizações.
+- 48 consultas de busca por execução, divididas entre dois idiomas, duas faixas de duração e as duas janelas.
 
-## Estrutura
+Use Python 3.11 e rode `python -m unittest -v` para testar sem chave. Para uma coleta, instale as dependências com `pip install -r requirements.txt`, configure a variável de ambiente `YOUTUBE_API_KEY` e execute `python main.py`. Abra `reports/index.html`.
 
-```
-viral-finder/
-├── main.py          # Ponto de entrada
-├── config.py        # Configurações e critérios
-├── fetcher.py       # Busca na YouTube API
-├── filter.py        # Aplica critérios de qualidade
-├── reporter.py      # Gera relatório HTML
-├── requirements.txt
-├── .github/
-│   └── workflows/
-│       └── viral-finder.yml   # Agendamento automático
-└── reports/
-    ├── index.html             # Último relatório (GitHub Pages)
-    └── report_YYYY-MM-DD.html # Histórico
-```
+O workflow em `.github/workflows/viral-finder.yml` usa o segredo `YOUTUBE_API_KEY` e publica no GitHub Pages diariamente às 08h de Brasília. Também aceita execução manual pelo GitHub Actions.

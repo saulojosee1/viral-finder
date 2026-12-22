@@ -1,5 +1,5 @@
 """
-reporter.py — Relatório HTML focado em Saúde & Performance (EN + ES · Vídeo ≤ 14d · Outlier Ratio)
+reporter.py — Relatório HTML focado em Emagrecimento 50+ (EN + ES · Vídeo ≤ 14d · Outlier Ratio)
 """
 import json
 import os
@@ -7,16 +7,12 @@ from datetime import datetime, timezone
 from collections import defaultdict
 import config
 
+from editorial import priority
+
 NICHE_EMOJIS = {
-    "Emagrecimento & Gordura Abdominal": "🔥",
-    "Remédios, GLP-1 & Suplementos":     "💊",
-    "Hipertrofia & Massa Muscular":      "💪",
-    "Tendões, Articulações & Dor":       "🦴",
-    "Saúde, Hormônios & Longevidade":    "🧬",
-    "Ciência & Tecnologia":              "🔬",
-    "Educação":                          "📚",
-    "Entretenimento":                    "🎬",
-    "Filme & Animação":                  "🎥",
+    config.WEIGHT: "⚖️", config.BELLY: "📏", config.MENOPAUSE: "🌸",
+    config.NUTRITION: "🥗", config.MOVEMENT: "🚶", config.SLEEP: "🌙",
+    config.MUSCLE: "💪", config.METABOLIC: "🩺",
 }
 
 LANG_FLAG = {"en": "🇺🇸", "es": "🇪🇸", "": "🌐"}
@@ -65,19 +61,20 @@ def _age(iso: str) -> int:
 def _niche_stats(videos: list[dict]) -> list[dict]:
     data: dict[str, dict] = defaultdict(lambda: {
         "totalViews": 0, "totalVideos": 0, "channels": set(),
-        "totalVPD": 0.0, "topVideo": None,
+        "fit": 0, "totalVPD": 0.0, "topVideo": None,
         "byLang": defaultdict(lambda: {"views": 0, "videos": 0}),
     })
     for v in videos:
         n = v["niche"]
         l = v.get("language", "en")
+        data[n]["fit"] += 60 * v["weightFocus"] + 25 * v["ageSignal"] + 15 * v["studySignal"]
         data[n]["totalViews"] += v["viewCount"]
         data[n]["totalVideos"] += 1
         data[n]["channels"].add(v["channelId"])
         data[n]["totalVPD"] += v["viewsPerDay"]
         data[n]["byLang"][l]["views"] += v["viewCount"]
         data[n]["byLang"][l]["videos"] += 1
-        if data[n]["topVideo"] is None or v["viewsPerDay"] > data[n]["topVideo"]["viewsPerDay"]:
+        if data[n]["topVideo"] is None or priority(v) > priority(data[n]["topVideo"]):
             data[n]["topVideo"] = v
 
     result = []
@@ -86,7 +83,7 @@ def _niche_stats(videos: list[dict]) -> list[dict]:
         ch_count = len(d["channels"])
         avg_vpd = d["totalVPD"] / cnt
 
-        compat = config.DARK_CHANNEL_COMPAT.get(niche, 75)
+        compat = round(d["fit"] / cnt)
         demand = min(d["totalViews"] / 300_000, 100)
         comp_inv = max(0, 100 - max(ch_count - 1, 0) * 6)
         speed = min(avg_vpd / 100, 100)
@@ -243,6 +240,17 @@ def _css() -> str:
 """
 
 
+def _signals(video):
+    labels = []
+    if not video["weightFocus"]:
+        labels.append("Saúde complementar")
+    if video["ageSignal"]:
+        labels.append("50+")
+    if video["studySignal"]:
+        labels.append("Menção científica")
+    return " · ".join(labels)
+
+
 def generate_html(videos: list[dict], run_date: str) -> str:
     niche_data   = _niche_stats(videos)
     top_channels = _top_channels(videos)
@@ -252,7 +260,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     outliers_gt2 = sum(1 for v in videos if (v.get("outlierRatio") or 0) >= 2.0)
     recent_3d    = sorted(
         [v for v in videos if v.get("isRecent3d") or v.get("videoAgeDays", 99) <= config.POTENTIAL_MAX_AGE_DAYS],
-        key=lambda x: x["viewsPerDay"],
+        key=priority,
         reverse=True,
     )
 
@@ -295,9 +303,9 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <div class="opp-row"><span class="opp-key">📹 Vídeos (≤ {config.VIDEO_MAX_AGE_DAYS}d)</span><span class="opp-val">{n['totalVideos']}</span></div>
           <div class="opp-row"><span class="opp-key">📢 Canais jovens</span><span class="opp-val">{n['channelCount']}</span></div>
           <div class="opp-row"><span class="opp-key">⚡ Velocidade média</span><span class="opp-val">{_fmt(int(n['avgVPD']))}/dia</span></div>
-          <div class="opp-row"><span class="opp-key">🤖 Compat. dark</span><span class="opp-val">{n['darkCompat']}/100</span></div>
-          <div class="opp-format">🎬 Formato sugerido: {n['darkFormat']}</div>
-          {f'<div class="opp-format" style="margin-top:.4rem">⚡ Mais rápido: <a href="{tv.get("videoUrl", "")}" target="_blank" style="color:var(--accent2)">{tv.get("videoTitle", "")[:48]}…</a></div>' if tv else ''}
+          <div class="opp-row"><span class="opp-key">🎯 Afinidade editorial</span><span class="opp-val">{n['darkCompat']}/100</span></div>
+          <div class="opp-format">🎬 Sugestão de roteiro {n['darkFormat']}</div>
+          {f'<div class="opp-format" style="margin-top:.4rem">🎯 Destaque editorial: <a href="{tv.get("videoUrl", "")}" target="_blank" style="color:var(--accent2)">{tv.get("videoTitle", "")[:48]}…</a></div>' if tv else ''}
           <div class="opp-lang-bar">{lang_bars}</div>
         </div>"""
 
@@ -357,7 +365,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <td><a href="{v['videoUrl']}" target="_blank" class="vlink">
             <img src="{v['thumbnailUrl']}" class="thumb" onerror="this.style.display='none'">
             {v['videoTitle'][:56]}{'…' if len(v['videoTitle']) > 56 else ''}
-          </a></td>
+          </a><div class="cage">{_signals(v)}</div></td>
           <td><a href="{v['channelUrl']}" target="_blank" class="clink">{v['channelTitle']}</a>
             <div class="cage">{age}d canal · {_fmt(v['subscriberCount'])} insc. · {flag}</div></td>
           <td><span class="tier-badge {t_cls}">{t_lbl}</span></td>
@@ -411,7 +419,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 
     # Tabela principal ordenada por velocidade (views/dia) para mostrar o que está explodindo AGORA
     vid_rows = ""
-    for i, v in enumerate(sorted(videos, key=lambda x: x["viewsPerDay"], reverse=True)[:150], 1):
+    for i, v in enumerate(sorted(videos, key=priority, reverse=True)[:150], 1):
         age  = _age(v["channelCreated"])
         dur  = _fmt_dur(v.get("durationSecs", 0))
         flag = LANG_FLAG.get(v.get("language", ""), "🌐")
@@ -421,7 +429,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <td><a href="{v['videoUrl']}" target="_blank" class="vlink">
             <img src="{v['thumbnailUrl']}" class="thumb" onerror="this.style.display='none'">
             {v['videoTitle'][:56]}{'…' if len(v['videoTitle']) > 56 else ''}
-          </a></td>
+          </a><div class="cage">{_signals(v)}</div></td>
           <td><a href="{v['channelUrl']}" target="_blank" class="clink">{v['channelTitle']}</a>
             <div class="cage">{age}d de canal · {flag}</div></td>
           <td class="num spd">⚡ {_fmt(int(v['viewsPerDay']))}/dia</td>
@@ -450,13 +458,13 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>💪 Radar Saúde EN+ES (≤{config.VIDEO_MAX_AGE_DAYS}d) — {run_date}</title>
+<title>🔎 Radar Emagrecimento 50+ EN+ES (≤{config.VIDEO_MAX_AGE_DAYS}d) — {run_date}</title>
 <style>{_css()}</style>
 </head>
 <body>
 <div class="header">
-  <h1>💪 Radar Saúde — Modelagem EN + ES → PT-BR</h1>
-  <p>Gordura Abdominal · Remédios/GLP-1 · Hipertrofia · Tendões · Saúde & Longevidade | 🇺🇸 + 🇪🇸</p>
+  <h1>🔎 Radar Emagrecimento 50+ — Modelagem EN + ES → PT-BR</h1>
+  <p>Prioridade por tema de peso, público 50+, menção científica e visualizações por dia. Confira a fonte antes de usar.</p>
   <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥ {_fmt(config.VIDEO_MIN_VIEWS)} views, ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/d) · 🌱 Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views, ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/d, ≥ {config.POTENTIAL_MIN_OUTLIER}x) · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min</p>
   <div class="run-date">📅 {run_date}</div>
 </div>
@@ -499,7 +507,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="section">
-  <h2>⚡ Top 150 Vídeos Mais Rápidos (≤ {config.VIDEO_MAX_AGE_DAYS} dias · ≥ 8 min)</h2>
+  <h2>⚡ Até 150 pautas por prioridade editorial (≤ {config.VIDEO_MAX_AGE_DAYS} dias · ≥ 8 min)</h2>
   <div class="table-wrap">
     <table>
       <thead><tr><th>#</th><th>Vídeo</th><th>Canal</th><th>Velocidade</th><th>Outlier</th><th>Views</th><th>Postado</th><th>Duração</th><th>Subnicho</th></tr></thead>

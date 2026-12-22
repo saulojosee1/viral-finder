@@ -1,5 +1,5 @@
 """
-main.py — Viral Finder (Saúde & Performance · Radar 14d Validados + Radar Precoce ≤3d · EN + ES)
+main.py — Viral Finder (Emagrecimento 50+ · Radar 14d Validados + Radar Precoce ≤3d · EN + ES)
 """
 import logging
 import sys
@@ -48,7 +48,7 @@ def _run_search_pass(youtube, terms_by_lang: dict[str, list[str]], published_aft
 
 def collect_dark_videos(youtube) -> list[dict]:
     logger.info("=" * 70)
-    logger.info("💪 Viral Finder Saúde — Radar Validados (≤14d) + Com Potencial (≤3d)")
+    logger.info("💪 Viral Finder Emagrecimento 50+ — Radar Validados (≤14d) + Com Potencial (≤3d)")
     logger.info(
         f"📋 Validados (≤{config.VIDEO_MAX_AGE_DAYS}d): canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
         f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "

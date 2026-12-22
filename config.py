@@ -37,47 +37,6 @@ LANGUAGES = [
     ("es", "ES", "Español 🇪🇸"),
 ]
 
-# ── Termos de busca — Passagem 14 dias (7 × 2 × 2 × 100 = 2.800 units) ────────
-SEARCH_TERMS = {
-    "en": [
-        "burn belly fat science",
-        "lose weight fast method",
-        "ozempic mounjaro weight loss",
-        "muscle hypertrophy science",
-        "tendon strength joint pain",
-        "reduce cortisol inflammation",
-        "fat loss explained animation",
-    ],
-    "es": [
-        "quemar grasa abdominal barriga",
-        "como bajar de peso metodo",
-        "ozempic mounjaro bajar peso",
-        "hipertrofia ganar masa muscular",
-        "fortalecer tendones articulaciones",
-        "bajar cortisol inflamacion",
-        "ayuno intermitente perder grasa",
-    ],
-}
-
-# ── Termos de busca — Passagem dedicada ≤ 3 dias (5 × 2 × 2 × 100 = 2.000 units)
-# Total diário estimado: 2.800 + 2.000 = 4.800 units (limite gratuito: 10.000/dia)
-POTENTIAL_SEARCH_TERMS = {
-    "en": [
-        "burn belly fat",
-        "weight loss ozempic",
-        "muscle hypertrophy",
-        "tendon joint pain",
-        "cortisol fat loss",
-    ],
-    "es": [
-        "quemar grasa abdominal",
-        "bajar de peso ozempic",
-        "hipertrofia muscular",
-        "tendones articulaciones",
-        "perder grasa metodo",
-    ],
-}
-
 # Faixas buscadas na YouTube API para cobrir tudo >= 8 min (4-20 min + >20 min)
 DURATION_BUCKETS = ["medium", "long"]
 
@@ -94,57 +53,62 @@ POTENTIAL_PUBLISHED_AFTER = POTENTIAL_MIN_PUBLISHED.strftime("%Y-%m-%dT%H:%M:%SZ
 # ── Saída ─────────────────────────────────────────────────────────────────────
 REPORTS_DIR = "reports"
 
-# ── Subnichos de Saúde & Performance (classificação + compatibilidade/formato) ─
-DARK_SUBNICHES = [
-    ("Emagrecimento & Gordura Abdominal", [
-        "emagrec", "perder peso", "gordura", "barriga", "abdomen", "abdômen",
-        "belly fat", "lose weight", "weight loss", "fat loss", "burn fat", "visceral",
-        "bajar de peso", "adelgazar", "grasa abdominal", "quema grasa", "quemar grasa",
-        "metabolismo", "metabolism", "jejum", "intermittent fasting", "ayuno", "caloric",
-    ]),
-    ("Remédios, GLP-1 & Suplementos", [
-        "remedio", "remédio", "medicamento", "ozempic", "mounjaro", "wegovy",
-        "semaglutid", "tirzepatid", "glp-1", "glp1", "suplement", "supplement",
-        "creatina", "creatine", "berberina", "berberine", "pastilla", "farmaco",
-        "fármaco", "pill", "orlistat", "sibutramina", "whey", "magnesio", "magnésio",
-    ]),
-    ("Hipertrofia & Massa Muscular", [
-        "hipertrofia", "hypertrophy", "muscle growth", "build muscle", "ganhar massa",
-        "massa muscular", "ganar masa", "musculo", "músculo", "muscular",
-        "treino", "workout", "testosteron", "protein", "proteina", "proteína",
-        "strength", "força", "fuerza", "biceps", "bíceps", "squat", "agachamento",
-    ]),
-    ("Tendões, Articulações & Dor", [
-        "tendao", "tendão", "tendoes", "tendões", "tendon", "tendons", "tendinit",
-        "ligament", "joint", "joints", "articulac", "articulaç", "joelho", "knee",
-        "ombro", "shoulder", "lombar", "back pain", "coluna", "spine", "fascia",
-        "mobility", "mobilidade", "movilidad", "colageno", "colágeno", "collagen",
-        "lesao", "lesão", "injury", "rehab", "cartilag", "menisco", "isometr",
-    ]),
-    ("Saúde, Hormônios & Longevidade", [
-        "saude", "saúde", "health", "salud", "longevidade", "longevity", "longevidad",
-        "inflamacao", "inflamação", "inflammation", "inflamacion", "cortisol",
-        "insulina", "insulin", "sono", "sleep", "intestino", "gut health",
-        "hormonio", "hormônio", "hormone", "diabetes", "figado", "fígado", "liver",
-        "coracao", "coração", "heart", "glucose", "glicose", "autophagy", "autofagia",
-    ]),
-]
-
-DARK_CHANNEL_COMPAT = {
-    "Emagrecimento & Gordura Abdominal": 97,
-    "Remédios, GLP-1 & Suplementos":     96,
-    "Hipertrofia & Massa Muscular":      94,
-    "Tendões, Articulações & Dor":       95,
-    "Saúde, Hormônios & Longevidade":    98,
-    "Ciência & Tecnologia":              88,
-    "Educação":                          88,
-    "Entretenimento":                    75,
+# 7 buscas por idioma em 14 dias, 5 no radar de 3 dias.
+SEARCH_TERMS = {
+    "en": [
+        "weight loss after 50 science explained",
+        "visceral fat after 60 research",
+        "menopause weight gain studies",
+        "fiber satiety weight loss older adults",
+        "walking for weight loss over 50",
+        "insulin resistance belly fat after 50",
+        "preserve muscle during weight loss over 60",
+    ],
+    "es": [
+        "bajar de peso después de los 50 ciencia",
+        "grasa visceral después de los 60 estudios",
+        "aumento de peso menopausia evidencia",
+        "fibra saciedad adelgazar adultos mayores",
+        "caminar para adelgazar después de los 50",
+        "resistencia a la insulina grasa abdominal mayores de 50",
+        "perder grasa sin perder músculo después de los 60",
+    ],
 }
 
+POTENTIAL_SEARCH_TERMS = {
+    "en": [
+        "weight loss over 50 new study",
+        "belly fat after 60",
+        "menopause belly fat",
+        "protein appetite fat loss after 50",
+        "sleep weight loss older adults",
+    ],
+    "es": [
+        "adelgazar después de los 50 nuevo estudio",
+        "grasa abdominal después de los 60",
+        "barriga menopausia",
+        "proteína saciedad perder grasa mayores de 50",
+        "sueño pérdida de peso adultos mayores",
+    ],
+}
+
+# Ordem de preferência quando o título aborda mais de um subnicho.
+MENOPAUSE = "Peso na menopausa"
+METABOLIC = "Saúde metabólica"
+MOVEMENT = "Caminhada e movimento"
+MUSCLE = "Preservação muscular ao emagrecer"
+NUTRITION = "Alimentação e saciedade"
+SLEEP = "Sono e apetite"
+BELLY = "Gordura abdominal e visceral"
+WEIGHT = "Emagrecimento e manutenção"
+
 DARK_CHANNEL_FORMAT = {
-    "Emagrecimento & Gordura Abdominal": "Animação 3D do corpo + mecanismo da queima de gordura + narração científica",
-    "Remédios, GLP-1 & Suplementos":     "Comparativos visuais + gráficos de estudo + alertas/mecanismo de ação narrado",
-    "Hipertrofia & Massa Muscular":      "Anatomia muscular animada + biomecânica + estudos de hipertrofia narrados",
-    "Tendões, Articulações & Dor":       "Anatomia de tendões/ligamentos + demonstração de carga/recuperação + narração",
-    "Saúde, Hormônios & Longevidade":    "Mini-documentário médico/biológico + diagramas animados + rotina prática",
+    MENOPAUSE: "Diferencie mudanças de peso e de cintura e explique quem participou do estudo.",
+    METABOLIC: "Mostre a relação entre glicemia e peso e diferencie associação de causa.",
+    MOVEMENT: "Traduza os minutos de caminhada do estudo em uma rotina semanal possível.",
+    MUSCLE: "Explique com uma balança a diferença entre perder gordura e perder músculo.",
+    NUTRITION: "Compare duas refeições comuns e explique o que se mediu sobre fome e saciedade.",
+    SLEEP: "Compare duração do sono, apetite e peso sem prometer perda de peso.",
+    BELLY: "Ilustre a diferença entre gordura visceral e subcutânea e como o estudo mediu a mudança.",
+    WEIGHT: "Mostre o resultado médio, a duração do estudo e um hábito aplicável no dia a dia.",
 }
