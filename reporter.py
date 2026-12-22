@@ -241,7 +241,7 @@ def _css() -> str:
 
 
 def _signals(video):
-    labels = []
+    labels = ["Novo no radar" if video.get("isNew", True) else "Já apareceu"]
     if not video["weightFocus"]:
         labels.append("Saúde complementar")
     if video["ageSignal"]:
@@ -256,6 +256,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     top_channels = _top_channels(videos)
     lang_bd      = _lang_breakdown(videos)
     total_views  = sum(v["viewCount"] for v in videos)
+    new_count = sum(v.get("isNew", True) for v in videos)
     total_ch     = len({v["channelId"] for v in videos})
     outliers_gt2 = sum(1 for v in videos if (v.get("outlierRatio") or 0) >= 2.0)
     recent_3d    = sorted(
@@ -301,7 +302,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <span class="opp-label">{label}</span>
           <div class="opp-row"><span class="opp-key">👁 Views totais</span><span class="opp-val">{_fmt(n['totalViews'])}</span></div>
           <div class="opp-row"><span class="opp-key">📹 Vídeos (≤ {config.VIDEO_MAX_AGE_DAYS}d)</span><span class="opp-val">{n['totalVideos']}</span></div>
-          <div class="opp-row"><span class="opp-key">📢 Canais jovens</span><span class="opp-val">{n['channelCount']}</span></div>
+          <div class="opp-row"><span class="opp-key">📢 Canais</span><span class="opp-val">{n['channelCount']}</span></div>
           <div class="opp-row"><span class="opp-key">⚡ Velocidade média</span><span class="opp-val">{_fmt(int(n['avgVPD']))}/dia</span></div>
           <div class="opp-row"><span class="opp-key">🎯 Afinidade editorial</span><span class="opp-val">{n['darkCompat']}/100</span></div>
           <div class="opp-format">🎬 Sugestão de roteiro {n['darkFormat']}</div>
@@ -464,15 +465,16 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 <body>
 <div class="header">
   <h1>🔎 Radar Emagrecimento 50+ — Modelagem EN + ES → PT-BR</h1>
-  <p>Prioridade por tema de peso, público 50+, menção científica e visualizações por dia. Confira a fonte antes de usar.</p>
-  <p style="font-size:.82rem">Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥ {_fmt(config.VIDEO_MIN_VIEWS)} views, ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/d) · 🌱 Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views, ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/d, ≥ {config.POTENTIAL_MIN_OUTLIER}x) · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min</p>
+  <p>Prioridade por tema de peso, novidade, público 50+, menção científica e visualizações por dia. Confira a fonte antes de usar.</p>
+  <p style="font-size:.82rem">Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥ {_fmt(config.VIDEO_MIN_VIEWS)} views, ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/d) · 🌱 Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views, ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/d, ≥ {config.POTENTIAL_MIN_OUTLIER}x) · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min</p>
   <div class="run-date">📅 {run_date}</div>
+  <p><strong>{new_count} novos no radar</strong> · {len(videos) - new_count} já apareceram</p>
 </div>
 
 <div class="summary">
   <div class="sum-card"><div class="val" style="color:var(--green)">{len(recent_3d)}</div><div class="lbl">🌱 Com Potencial (≤ {config.POTENTIAL_MAX_AGE_DAYS}d)</div></div>
   <div class="sum-card"><div class="val">{len(videos)}</div><div class="lbl">Total encontrados (≤ {config.VIDEO_MAX_AGE_DAYS}d)</div></div>
-  <div class="sum-card"><div class="val">{total_ch}</div><div class="lbl">Canais jovens (≤ {config.CHANNEL_MAX_AGE_DAYS}d)</div></div>
+  <div class="sum-card"><div class="val">{total_ch}</div><div class="lbl">Canais</div></div>
   <div class="sum-card"><div class="val">{outliers_gt2}</div><div class="lbl">Outliers (≥ 2x inscritos)</div></div>
   <div class="sum-card"><div class="val">{_fmt(total_views)}</div><div class="lbl">Views totais</div></div>
 </div>
@@ -497,7 +499,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="section">
-  <h2>📢 Top 30 Canais Jovens (ordenado por velocidade)</h2>
+  <h2>📢 Top 30 Canais (ordenado por velocidade)</h2>
   <div class="table-wrap">
     <table>
       <thead><tr><th>#</th><th>Canal</th><th>Vídeos</th><th>Views totais</th><th>Velocidade média</th><th>Maior Outlier</th><th>Subnicho</th><th>Inscritos</th></tr></thead>
@@ -517,7 +519,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="footer">
-  Viral Finder Saúde · YouTube Data API v3 · Canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d · Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥3k, ≥1k/d, ≥1.5x) · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥15k, ≥800/d) · EN + ES
+  Viral Finder Saúde · YouTube Data API v3 · Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥3k, ≥1k/d, ≥1.5x) · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥15k, ≥800/d) · EN + ES
 </div>
 </body>
 </html>"""

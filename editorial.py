@@ -74,4 +74,4 @@ def evaluate(title, description=""):
 
 
 def priority(video):
-    return (video["weightFocus"], video["ageSignal"], video["studySignal"], video["viewsPerDay"])
+    return (video["weightFocus"], video.get("isNew", True), video["ageSignal"], video["studySignal"], video["viewsPerDay"])

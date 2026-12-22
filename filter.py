@@ -1,6 +1,6 @@
 """
 filter.py — Critérios:
-  - Canal ≤ 180d, duração ≥ 8 min, só EN + ES, anti-podcast/vlog/react/gameplay
+  - Canal ≤ 180d ou peso com sinal 50+ ou científico, duração ≥ 8 min, só EN + ES, anti-podcast/vlog/react/gameplay
   - 🔥 Validado (≤ 14d): ≥ 15k views e ≥ 800 views/dia
   - 🌱 Com Potencial (≤ 3d, Faixa Equilibrada): ≥ 3k views, ≥ 1.000 views/dia e Outlier ≥ 1.5x
 """
@@ -157,10 +157,6 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
         if not is_video_recent(stat["publishedAt"], max_days=config.VIDEO_MAX_AGE_DAYS):
             continue
 
-        # Canal jovem (<= 180 dias)
-        if not is_channel_new(ch):
-            continue
-
         views = stat["viewCount"]
         vpd = calc_views_per_day(views, stat["publishedAt"])
         outlier = calc_outlier_ratio(views, ch["subscriberCount"])
@@ -177,6 +173,11 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
 
         profile = editorial.evaluate(stat["title"], stat.get("description", ""))
         if not profile:
+            continue
+        # Inclui canais estabelecidos apenas quando há sinal editorial adicional.
+        if not is_channel_new(ch) and not (
+            profile["weightFocus"] and (profile["ageSignal"] or profile["studySignal"])
+        ):
             continue
         age_days = video_age_days(stat["publishedAt"])
 

@@ -4,7 +4,7 @@ main.py — Viral Finder (Emagrecimento 50+ · Radar 14d Validados + Radar Preco
 import logging
 import sys
 from fetcher import (
-    YouTubeAPIError,
+    YouTubeAPIError, SearchQuotaError,
     get_youtube_client,
     search_recent_videos,
     get_video_stats,
@@ -12,6 +12,7 @@ from fetcher import (
 )
 from filter import filter_videos
 from reporter import save_report
+from history import mark_new, recover_empty_index
 import config
 
 logging.basicConfig(
@@ -50,7 +51,7 @@ def collect_dark_videos(youtube) -> list[dict]:
     logger.info("=" * 70)
     logger.info("💪 Viral Finder Emagrecimento 50+ — Radar Validados (≤14d) + Com Potencial (≤3d)")
     logger.info(
-        f"📋 Validados (≤{config.VIDEO_MAX_AGE_DAYS}d): canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
+        f"📋 Validados (≤{config.VIDEO_MAX_AGE_DAYS}d): canal jovem ou tema de peso com sinal 50+ ou científico | "
         f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "
         f"views ≥ {config.VIDEO_MIN_VIEWS:,} | ≥ {config.VIDEO_MIN_VIEWS_PER_DAY:,}/dia"
     )
@@ -109,16 +110,25 @@ def run():
         sum(len(v) for v in config.SEARCH_TERMS.values())
         + sum(len(v) for v in config.POTENTIAL_SEARCH_TERMS.values())
     )
-    est_quota = total_terms * len(config.DURATION_BUCKETS) * 100
-    logger.info(f"📊 Consumo estimado de buscas: ~{est_quota} units (limite diário: 10.000)")
+    logger.info("Consultas search.list previstas: %d", total_terms * len(config.DURATION_BUCKETS))
 
     try:
         youtube = get_youtube_client()
         videos = collect_dark_videos(youtube)
+    except SearchQuotaError as err:
+        if recover_empty_index():
+            logger.warning("::warning::%s. Página vazia recuperada com dados históricos.", err)
+            return
+        logger.error("%s. Relatório preservado.", err)
+        sys.exit(1)
     except YouTubeAPIError as err:
         logger.error(f"🛑 Execução abortada para proteger relatório atual: {err}")
         sys.exit(1)
 
+    if not videos:
+        logger.error("Nenhum vídeo qualificado. Relatório anterior preservado.")
+        sys.exit(1)
+    mark_new(videos)
     path = save_report(videos)
     logger.info(f"🎉 Relatório salvo em: {path}")
 
