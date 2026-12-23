@@ -42,9 +42,16 @@ WEIGHT = pattern(
 )
 METABOLIC = pattern(
     r"insulin resistance|resistencia a la insulina|prediabetes|blood sugar|glucosa|"
-    r"glucemia|fatty liver|higado graso"
+    r"glucemia|fatty liver|higado graso|metabolism|metabolismo|type 2 diabetes|diabetes tipo 2"
+)
+MEDICATION = pattern(r"glp ?1|ozempic|mounjaro|wegovy|semaglutide?|tirzepatide?")
+APPETITE = pattern(
+    r"satiety|saciedad|appetite|apetito|hunger|hambre|intermittent fasting|ayuno intermitente|"
+    r"binge eating|atracones|food cravings|antojos|meal timing|horarios de comida"
 )
 TOPICS = [
+    (config.MEDICATION, MEDICATION),
+    (config.HORMONES, pattern(r"cortisol")),
     (config.MENOPAUSE, pattern(r"(?:peri|post|pos)?menopaus\w*")),
     (config.MUSCLE, pattern(r"muscle|musculo|masa muscular|lean mass|masa magra")),
     (config.METABOLIC, METABOLIC),
@@ -63,15 +70,30 @@ def evaluate(title, description=""):
     age = bool(AGE.search(context))
     study = bool(RESEARCH.search(context))
     direct = bool(WEIGHT.search(title) or ABDOMEN.search(title))
-    if not direct:
-        # Saúde complementar precisa de um recorte etário explícito.
-        if not (METABOLIC.search(title) and age):
-            return None
-        niche = config.METABOLIC
-    else:
+    if direct:
         niche = next((name for name, regex in TOPICS if regex.search(title)), config.WEIGHT)
+    elif MEDICATION.search(title):
+        niche = config.MEDICATION
+    elif METABOLIC.search(title):
+        niche = config.METABOLIC
+    elif "cortisol" in title and (APPETITE.search(title) or pattern("sleep|sueno|dormir").search(title)):
+        niche = config.HORMONES
+    elif APPETITE.search(title):
+        niche = config.NUTRITION
+    else:
+        return None
     return {"niche": niche, "weightFocus": direct, "ageSignal": age, "studySignal": study}
 
 
+CATEGORIES = ("Alta compatibilidade", "Oportunidades", "Temas complementares")
+
+
+def category(video):
+    if not video["weightFocus"]:
+        return CATEGORIES[2]
+    return CATEGORIES[0] if video["ageSignal"] and video["studySignal"] else CATEGORIES[1]
+
+
 def priority(video):
-    return (video["weightFocus"], video.get("isNew", True), video["ageSignal"], video["studySignal"], video["viewsPerDay"])
+    return (-CATEGORIES.index(category(video)), video.get("isNew", True),
+            video["ageSignal"], video["studySignal"], video["viewsPerDay"])
