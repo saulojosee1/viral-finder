@@ -4,7 +4,7 @@ from pathlib import Path
 
 import config
 import editorial
-from filter import is_video_recent
+from filter import is_video_recent, is_channel_new
 
 
 def recent_history():
@@ -36,6 +36,10 @@ def recover_empty_index():
         return False
     videos = []
     for video in recent_history().values():
+        if video.get("durationSecs", 0) < config.VIDEO_MIN_DURATION_SECONDS:
+            continue
+        if not is_channel_new({"createdAt": video.get("channelCreated")}):
+            continue
         profile = editorial.evaluate(video["videoTitle"])
         if profile:
             videos.append(dict(video, **profile, isNew=False))

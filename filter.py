@@ -1,7 +1,7 @@
 """
 filter.py — Critérios:
-  - Canal ≤ 180d ou peso com sinal 50+ ou científico, duração ≥ 8 min, só EN + ES, anti-podcast/vlog/react/gameplay
-  - 🔥 Validado (≤ 14d): ≥ 15k views e ≥ 800 views/dia
+  - Canal ≤ 180d, duração ≥ 8 min, só EN + ES, anti-podcast/vlog/react/gameplay
+  - 🔥 Validado (≤ 21d): ≥ 10k views e ≥ 800 views/dia
   - 🌱 Com Potencial (≤ 3d, Faixa Equilibrada): ≥ 3k views, ≥ 1.000 views/dia e Outlier ≥ 1.5x
 """
 import re
@@ -67,8 +67,9 @@ def is_channel_new(ch: dict) -> bool:
     if not s:
         return False
     try:
-        return datetime.fromisoformat(s.replace("Z", "+00:00")) >= config.CHANNEL_MIN_CREATED
-    except ValueError:
+        created = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return config.CHANNEL_MIN_CREATED <= created <= config.NOW
+    except (ValueError, TypeError):
         return False
 
 
@@ -87,7 +88,7 @@ def is_video_recent(published_at: str, max_days: int = config.VIDEO_MAX_AGE_DAYS
         pub = datetime.fromisoformat(published_at.replace("Z", "+00:00"))
         cutoff = config.POTENTIAL_MIN_PUBLISHED if max_days == config.POTENTIAL_MAX_AGE_DAYS else config.VIDEO_MIN_PUBLISHED
         return pub >= cutoff
-    except ValueError:
+    except (ValueError, TypeError):
         return False
 
 
@@ -106,7 +107,7 @@ def classify_video_tier(views: int, vpd: float, published_at: str,
                         outlier: float | None, hidden_subs: bool = False) -> str | None:
     """
     Classifica o vídeo em:
-      - 'validated': ≥ 15k views e ≥ 800 views/dia (em até 14d)
+      - 'validated': ≥ 10k views e ≥ 800 views/dia (em até 21d)
       - 'potential': ≤ 3d, ≥ 3k views, ≥ 1.000 views/dia e outlier ≥ 1.5x
     """
     if views >= config.VIDEO_MIN_VIEWS and vpd >= config.VIDEO_MIN_VIEWS_PER_DAY:
@@ -139,7 +140,7 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
 
         stat = video_stats.get(vid)
         ch   = channel_details.get(cid)
-        if not stat or not ch:
+        if not stat or not ch or not is_channel_new(ch):
             continue
 
         # Exclui GTA 6 + podcasts, vlogs, reacts, gameplays, lives
@@ -153,7 +154,7 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
         if dur < config.VIDEO_MIN_DURATION_SECONDS:
             continue
 
-        # Vídeo dentro da janela máxima de 14 dias
+        # Vídeo dentro da janela máxima de 21 dias
         if not is_video_recent(stat["publishedAt"], max_days=config.VIDEO_MAX_AGE_DAYS):
             continue
 
@@ -173,11 +174,6 @@ def filter_videos(raw: list[dict], video_stats: dict, channel_details: dict,
 
         profile = editorial.evaluate(stat["title"], stat.get("description", ""))
         if not profile:
-            continue
-        # Inclui canais estabelecidos apenas quando há sinal editorial adicional.
-        if not is_channel_new(ch) and not (
-            profile["weightFocus"] and (profile["ageSignal"] or profile["studySignal"])
-        ):
             continue
         age_days = video_age_days(stat["publishedAt"])
 

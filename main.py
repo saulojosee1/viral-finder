@@ -1,5 +1,5 @@
 """
-main.py — Viral Finder (Emagrecimento 50+ · Radar 14d Validados + Radar Precoce ≤3d · EN + ES)
+main.py — Viral Finder (Emagrecimento 50+ · Radar 21d Validados + Radar Precoce ≤3d · EN + ES)
 """
 import logging
 import sys
@@ -49,9 +49,9 @@ def _run_search_pass(youtube, terms_by_lang: dict[str, list[str]], published_aft
 
 def collect_dark_videos(youtube) -> list[dict]:
     logger.info("=" * 70)
-    logger.info("💪 Viral Finder Emagrecimento 50+ — Radar Validados (≤14d) + Com Potencial (≤3d)")
+    logger.info("💪 Viral Finder Emagrecimento 50+ — Radar Validados (≤21d) + Com Potencial (≤3d)")
     logger.info(
-        f"📋 Validados (≤{config.VIDEO_MAX_AGE_DAYS}d): canal jovem ou tema de peso com sinal 50+ ou científico | "
+        f"📋 Validados (≤{config.VIDEO_MAX_AGE_DAYS}d): canal ≤ {config.CHANNEL_MAX_AGE_DAYS}d | "
         f"duração ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min | "
         f"views ≥ {config.VIDEO_MIN_VIEWS:,} | ≥ {config.VIDEO_MIN_VIEWS_PER_DAY:,}/dia"
     )
@@ -61,12 +61,12 @@ def collect_dark_videos(youtube) -> list[dict]:
     )
     logger.info("=" * 70)
 
-    raw_14d = _run_search_pass(youtube, config.SEARCH_TERMS, config.SEARCH_PUBLISHED_AFTER, "Validados ≤ 14 dias")
+    raw_21d = _run_search_pass(youtube, config.SEARCH_TERMS, config.SEARCH_PUBLISHED_AFTER, "Validados ≤ 21 dias")
     raw_3d  = _run_search_pass(youtube, config.POTENTIAL_SEARCH_TERMS, config.POTENTIAL_PUBLISHED_AFTER, "Radar Precoce ≤ 3 dias")
 
     # Deduplica priorizando resultados da busca dedicada de 3d (preserva termo mais específico)
     seen: dict[str, dict] = {}
-    for v in raw_3d + raw_14d:
+    for v in raw_3d + raw_21d:
         if v["videoId"] not in seen:
             seen[v["videoId"]] = v
     unique = list(seen.values())

@@ -1,3 +1,4 @@
+from datetime import timedelta
 import unittest
 
 import config
@@ -10,7 +11,7 @@ class EditorialTest(unittest.TestCase):
     def test_noise(self):
         for title in ("Hipertrofia y pérdida de grasa", "Build muscle and lose fat",
                       "Triceps exercises ranked by science", "Joint pain over 60",
-                      "Reto 15 días para adelgazar", "Blood sugar after meals"):
+                      "Reto 15 días para adelgazar", "Workout music"):
             with self.subTest(title=title):
                 self.assertIsNone(editorial.evaluate(title, "weight loss study"))
 
@@ -49,3 +50,31 @@ class EditorialTest(unittest.TestCase):
         self.assertIn("Menção científica", html)
         self.assertNotIn("Gym music", html)
         reporter.generate_html([], "test")
+
+    def test_thresholds(self):
+        def qualifies(duration="PT8M", extra=0, days=10, views=10000):
+            created = config.NOW - timedelta(days=180, seconds=extra)
+            published = config.NOW - timedelta(days=days)
+            stat = dict(title="Weight loss study after 50", duration=duration,
+                        publishedAt=published.isoformat(), viewCount=views,
+                        thumbnailUrl="", likeCount=1)
+            channel = dict(createdAt=created.isoformat(), channelTitle="Health", subscriberCount=500)
+            return filter_videos([dict(videoId="v", channelId="c")], {"v": stat}, {"c": channel}, "")
+
+        self.assertTrue(qualifies())
+        self.assertFalse(qualifies(duration="PT7M59S"))
+        self.assertFalse(qualifies(extra=1))
+        self.assertFalse(qualifies(views=9999))
+        self.assertTrue(qualifies(days=21, views=16800))
+        self.assertFalse(qualifies(days=22, views=50000))
+
+    def test_groups(self):
+        for title, expected in [
+            ("Study on belly fat after 60", "Alta compatibilidade"),
+            ("Cómo perder peso", "Oportunidades"),
+            ("Blood sugar after meals", "Temas complementares"),
+            ("Coffee and metabolism", "Temas complementares"),
+            ("GLP-1 y apetito", "Temas complementares"),
+            ("Ayuno intermitente", "Temas complementares"),
+        ]:
+            self.assertEqual(editorial.category(editorial.evaluate(title)), expected)

@@ -15,16 +15,22 @@ Busca vídeos em inglês e espanhol para orientar pautas em português. Os temas
 
 ## Triagem
 
-O título precisa indicar peso ou gordura corporal. A exceção é saúde metabólica com sinal etário. Hipertrofia, ganho muscular e alguns formatos de desafio ficam de fora. A consulta e as tags não contam como evidência de tema.
+A busca usa termos mais curtos nos dois idiomas. A classificação separa três grupos.
 
-O radar precoce e a lista de pautas priorizam, nesta ordem, foco em peso, novidade pelo ID do vídeo, indicação de 50+, menção científica e visualizações por dia. O título e os primeiros 350 caracteres da descrição fornecem os dois sinais intermediários. A afinidade média do subnicho soma até 60, 25 e 15 pontos pelos sinais de peso, idade e ciência. São heurísticas editoriais. Um vídeo pode ser relevante mesmo sem idade explícita.
+- **Alta compatibilidade** reúne títulos sobre peso ou gordura com sinais de público 50+ e ciência.
+- **Oportunidades** inclui os demais títulos sobre peso ou gordura.
+- **Temas complementares** inclui saúde metabólica, controle da fome, jejum intermitente, GLP-1 e efeitos do cortisol sobre o sono ou apetite.
+
+ Hipertrofia, ganho muscular e alguns formatos de desafio ficam de fora. A consulta e as tags não contam como evidência de tema.
+
+O radar precoce e a lista de pautas priorizam, nesta ordem, categoria, novidade pelo ID do vídeo, indicação de 50+, menção científica e visualizações por dia. O título e os primeiros 350 caracteres da descrição fornecem os dois sinais intermediários. A afinidade média do subnicho soma até 60, 25 e 15 pontos pelos sinais de peso, idade e ciência. São heurísticas editoriais. Um vídeo pode ser relevante mesmo sem idade explícita.
 
 Antes de produzir, localize o estudo original. Confira idade e perfil dos participantes, comparação, duração, efeito observado e limitações. Traduza o resultado em um exemplo cotidiano e explique até onde a evidência permite generalizar.
 
 ## Critérios e execução
 
-- Vídeo de pelo menos 8 minutos. Canais acima de 180 dias entram apenas para temas de peso com indicação de 50+ ou menção científica.
-- Validados em até 14 dias com 15 mil visualizações e 800 por dia, no mínimo.
+- Vídeo de pelo menos 8 minutos. Canal com até 180 dias, sem exceções.
+- Validados em até 21 dias com 10 mil visualizações e 800 por dia, no mínimo.
 - Potencial em até 3 dias com 3 mil visualizações, mil por dia e pelo menos 1,5 vez o número de inscritos. Com zero inscritos a razão é dispensada. Com inscritos ocultos são necessárias 5 mil visualizações.
 - 48 consultas de busca por execução, divididas entre dois idiomas, duas faixas de duração e as duas janelas.
 
@@ -34,6 +40,6 @@ O workflow em `.github/workflows/viral-finder.yml` usa o segredo `YOUTUBE_API_KE
 
 ## Histórico e limites
 
-Cada ID de vídeo encontrado nos relatórios dos vídeos ainda dentro da janela de 14 dias recebe a indicação “Já apareceu”. A classificação por novidade vale para as listas de pautas e o radar precoce. Outliers continuam ordenados pela razão entre visualizações e inscritos.
+Cada ID de vídeo encontrado nos relatórios dos vídeos ainda dentro da janela de 21 dias recebe a indicação “Já apareceu”. A classificação por novidade vale para as listas de pautas e o radar precoce. Outliers continuam ordenados pela razão entre visualizações e inscritos.
 
 Uma falha da API ou uma busca sem vídeos qualificados preserva a página anterior. Se a página já estiver vazia e a cota acabar, o robô tenta reconstruí-la a partir dos títulos de vídeos recentes do histórico, com aviso visível e sem registrar uma coleta nova.

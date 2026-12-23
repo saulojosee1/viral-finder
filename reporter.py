@@ -1,5 +1,5 @@
 """
-reporter.py — Relatório HTML focado em Emagrecimento 50+ (EN + ES · Vídeo ≤ 14d · Outlier Ratio)
+reporter.py — Relatório HTML focado em Emagrecimento 50+ (EN + ES · Vídeo ≤ 21d · Outlier Ratio)
 """
 import json
 import os
@@ -7,9 +7,10 @@ from datetime import datetime, timezone
 from collections import defaultdict
 import config
 
-from editorial import priority
+from editorial import priority, category, CATEGORIES
 
 NICHE_EMOJIS = {
+    config.MEDICATION: "💊", config.HORMONES: "🧬",
     config.WEIGHT: "⚖️", config.BELLY: "📏", config.MENOPAUSE: "🌸",
     config.NUTRITION: "🥗", config.MOVEMENT: "🚶", config.SLEEP: "🌙",
     config.MUSCLE: "💪", config.METABOLIC: "🩺",
@@ -242,8 +243,7 @@ def _css() -> str:
 
 def _signals(video):
     labels = ["Novo no radar" if video.get("isNew", True) else "Já apareceu"]
-    if not video["weightFocus"]:
-        labels.append("Saúde complementar")
+    labels.append(category(video))
     if video["ageSignal"]:
         labels.append("50+")
     if video["studySignal"]:
@@ -256,6 +256,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
     top_channels = _top_channels(videos)
     lang_bd      = _lang_breakdown(videos)
     total_views  = sum(v["viewCount"] for v in videos)
+    groups = " · ".join(f"{label} ({sum(category(v) == label for v in videos)})" for label in CATEGORIES)
     new_count = sum(v.get("isNew", True) for v in videos)
     total_ch     = len({v["channelId"] for v in videos})
     outliers_gt2 = sum(1 for v in videos if (v.get("outlierRatio") or 0) >= 2.0)
@@ -352,7 +353,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
           <td class="num">{_fmt(ch['subscriberCount'])}</td>
         </tr>"""
 
-    # Seção Radar Precoce (≤ 3 dias): inclui vídeos 'potential' e vídeos ≤ 3d que já bateram ≥ 15k views
+    # Seção Radar Precoce (≤ 3 dias): inclui vídeos 'potential' e vídeos ≤ 3d que já bateram ≥ 10k views
     potential_rows = ""
     for i, v in enumerate(recent_3d[:50], 1):
         age  = _age(v["channelCreated"])
@@ -465,10 +466,11 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 <body>
 <div class="header">
   <h1>🔎 Radar Emagrecimento 50+ — Modelagem EN + ES → PT-BR</h1>
-  <p>Prioridade por tema de peso, novidade, público 50+, menção científica e visualizações por dia. Confira a fonte antes de usar.</p>
-  <p style="font-size:.82rem">Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥ {_fmt(config.VIDEO_MIN_VIEWS)} views, ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/d) · 🌱 Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views, ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/d, ≥ {config.POTENTIAL_MIN_OUTLIER}x) · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min</p>
+  <p>Prioridade por categoria, novidade, público 50+, menção científica e visualizações por dia. Confira a fonte antes de usar.</p>
+  <p style="font-size:.82rem">Canais de até {config.CHANNEL_MAX_AGE_DAYS} dias · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥ {_fmt(config.VIDEO_MIN_VIEWS)} views, ≥ {_fmt(config.VIDEO_MIN_VIEWS_PER_DAY)}/d) · 🌱 Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥ {_fmt(config.POTENTIAL_MIN_VIEWS)} views, ≥ {_fmt(config.POTENTIAL_MIN_VIEWS_PER_DAY)}/d, ≥ {config.POTENTIAL_MIN_OUTLIER}x) · ≥ {config.VIDEO_MIN_DURATION_SECONDS // 60} min</p>
   <div class="run-date">📅 {run_date}</div>
   <p><strong>{new_count} novos no radar</strong> · {len(videos) - new_count} já apareceram</p>
+  <p>{groups}</p>
 </div>
 
 <div class="summary">
@@ -519,7 +521,7 @@ def generate_html(videos: list[dict], run_date: str) -> str:
 </div>
 
 <div class="footer">
-  Viral Finder Saúde · YouTube Data API v3 · Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥3k, ≥1k/d, ≥1.5x) · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥15k, ≥800/d) · EN + ES
+  Viral Finder Saúde · YouTube Data API v3 · Potencial ≤ {config.POTENTIAL_MAX_AGE_DAYS}d (≥3k, ≥1k/d, ≥1.5x) · Validados ≤ {config.VIDEO_MAX_AGE_DAYS}d (≥10k, ≥800/d) · EN + ES
 </div>
 </body>
 </html>"""
